@@ -19,7 +19,15 @@ export function nowCT() {
 }
 
 // Expand "2026-11-07", "2026-11-07..2026-11-09", or comma lists into YYYY-MM-DD array.
-export function expandDates(spec) {
+// Repeating watches use "every:sat,sun": the matching days over the next 10 days (far enough to catch sheets that open 8-10 days out).
+const DAY3 = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+export function expandDates(spec, from = todayCT(), ahead = 10) {
+  if (String(spec).startsWith('every:')) {
+    const want = new Set(String(spec).slice(6).split(',').map((x) => DAY3.indexOf(x.trim().slice(0, 3).toLowerCase())).filter((i) => i >= 0));
+    const days = [];
+    for (let i = 0; i <= ahead; i++) { const d = addDays(from, i); const { y, m, d: dd } = parseYmd(d); if (want.has(new Date(Date.UTC(y, m - 1, dd)).getUTCDay())) days.push(d); }
+    return days;
+  }
   const out = [];
   for (const part of String(spec).split(',').map(s => s.trim()).filter(Boolean)) {
     if (part.includes('..')) {

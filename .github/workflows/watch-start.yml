@@ -135,6 +135,10 @@ on:
         description: "Stop watching at (YYYY-MM-DD HH:MM, Central). Blank = when the last date's window ends"
         required: false
         default: ""
+      repeat_days:
+        description: "Repeat every week on (e.g. sat,sun). Blank = just the dates above"
+        required: false
+        default: ""
       owner:
         description: "(filled in by the app) whose watch this is"
         required: false
@@ -186,12 +190,17 @@ jobs:
           TO: ${{ inputs.alert_to }}
           OWNER: ${{ inputs.owner }}
           LABEL_IN: ${{ inputs.label }}
+          REPEAT: ${{ inputs.repeat_days }}
           C: ${{ inputs.course }}
         run: |
           [ -z "$U" ] || printf '%s' "$U" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$' || { echo "::error::Stop time must look like 2026-12-05 18:00"; exit 1; }
           printf '%s' "$OWNER" | grep -Eq '^[a-z0-9]{6,20}$' || OWNER=owner
           LABEL=$(printf '%s' "${LABEL_IN:-$C $D1 $D2 $E-$L ${P}p}" | tr -cd '[:alnum:] ,.:·/&()+–-' | cut -c1-90)
           last="${D2:-$D1}"; until="${U:-$last $L}"
+          if [ -n "$REPEAT" ]; then
+            printf '%s' "$REPEAT" | grep -Eq '^(sun|mon|tue|wed|thu|fri|sat)(,(sun|mon|tue|wed|thu|fri|sat)){0,6}$' || { echo "::error::Repeat days must look like sat,sun"; exit 1; }
+            DS="every:$REPEAT"; until="${U:-$(TZ=America/Chicago date -d '+56 days' +%F) 23:59}"
+          fi
           mine=$(node src/active.mjs "$OWNER")
           [ "$mine" -lt 6 ] || { echo "::error::You already have 6 watches running. Stop one first."; exit 1; }
           id="w$(date +%m%d%H%M%S)$(printf '%s' "$OWNER" | cut -c1-3)"

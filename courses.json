@@ -20,7 +20,7 @@
         }
       ],
       "assist": "nudge",
-      "windowDays": 5,
+      "windowDays": 6,
       "opensAt": "06:00"
     },
     {
@@ -40,7 +40,8 @@
           "url": "https://apimanager-cc37.clubcaddie.com/webapi/view/dcgdabab",
           "book": "https://golfeaglepointe.com/book-a-tee-time"
         }
-      ]
+      ],
+      "windowDays": 5
     },
     {
       "id": "gus-wortham",
@@ -59,7 +60,8 @@
           "scheduleId": 1369,
           "book": "https://foreupsoftware.com/index.php/booking/19269/1369#/teetimes"
         }
-      ]
+      ],
+      "windowDays": 10
     },
     {
       "id": "sam-rayburn",

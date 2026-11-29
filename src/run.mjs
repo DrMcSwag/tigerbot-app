@@ -42,8 +42,12 @@ export const sheetUrl = (c) => c.sources?.[0]?.book || c.sources?.[0]?.url || nu
 // Bot-walled courses: the cloud never tries to get past the wall. The home PC (real Chrome, TIGERBOT_CHANNEL set) still reads what it can.
 const isNudge = (c) => c.assist === 'nudge' && !process.env.TIGERBOT_CHANNEL;
 
-async function checkCourseDate(ctx, course, date, players, debug) {
+async function checkCourseDate(ctx, course, date, players, debug, defaultWindow = null) {
   if (course.status === 'manual' || !course.sources.length) return { status: 'manual', slots: [], bookUrl: null, detail: course.notes || 'call' };
+  // No point loading a tee sheet for a date the course has not opened yet.
+  // (Repeating watches look 10 days ahead; courses with no known window are only checked 8 days out.)
+  const win = course.windowDays ?? defaultWindow;
+  if (win != null && date > addDays(todayCT(), win)) return { status: 'ok', slots: [], bookUrl: sheetUrl(course), detail: course.windowDays != null ? `not open yet (books ${win} days ahead)` : 'not open yet' };
   if (isNudge(course)) {
     // The home PC helper reads these from a normal browser. Use its reading when it is fresh.
     const snap = readJson('state/home-snap.json');
@@ -115,7 +119,7 @@ export function qualify(course, slots, { start, end, players }) {
   return groups;
 }
 
-export async function hunt({ courses, dates, start, end, players, debug }) {
+export async function hunt({ courses, dates, start, end, players, debug, defaultWindow = null }) {
   // Home PC: TIGERBOT_CHANNEL=chrome uses installed Google Chrome; TIGERBOT_HEADED=1 runs a real window parked off-screen.
   const { chromium } = await import('playwright');
   const headed = !!process.env.TIGERBOT_HEADED;
@@ -124,7 +128,7 @@ export async function hunt({ courses, dates, start, end, players, debug }) {
   // Every check gets its own clean browser session. Sharing one made booking sites log each other out mid-check.
   const newCtx = () => browser.newContext({ timezoneId: TZ, locale: 'en-US', viewport: { width: 1366, height: 900 },
     ...(process.env.TIGERBOT_CHANNEL ? {} : { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' }) });
-  const once = async (c, d) => { const ctx = await newCtx(); try { return await checkCourseDate(ctx, c, d, players, debug); } finally { await ctx.close().catch(() => {}); } };
+  const once = async (c, d) => { const ctx = await newCtx(); try { return await checkCourseDate(ctx, c, d, players, debug, defaultWindow); } finally { await ctx.close().catch(() => {}); } };
   const results = [];
   const jobs = courses.flatMap((c) => dates.map((d) => ({ c, d })));
   const queue = [...jobs];
@@ -214,7 +218,7 @@ export async function alertNew(w, results, q, sf, before) {
   const carry = [...seen].filter((k) => k.startsWith('nudge|') || unread.some((p) => k.startsWith(p)));
   fs.writeFileSync(sf, JSON.stringify([...new Set([...carry, ...current])], null, 1));
   if (fresh.length) {
-    const lines = fresh.slice(0, 12).map(({ r, h }) => `${r.course.name} ${dow(r.date)} ${r.date.slice(5)} ${h.label}${h.sub ? ' ' + h.sub : ''}${h.price ? ' ' + money(h.price) : ''}\n${r.bookUrl}${r.course.alwaysNote ? '\n' + r.course.notes : ''}`);
+    const lines = fresh.slice(0, 12).map(({ r, h }) => `${r.course.name} ${dow(r.date)} ${r.date.slice(5)} ${h.label}${h.sub ? ' ' + h.sub : ''}${h.price ? ' ' + money(h.price) : ''}${h.rate ? ` (${h.rate})` : ''}\n${r.bookUrl}${r.course.alwaysNote ? '\n' + r.course.notes : ''}`);
     const text = `⛳ TigerBot: ${fresh.length} new opening${fresh.length > 1 ? 's' : ''}\n\n${lines.join('\n\n')}${fresh.length > 12 ? `\n\n+${fresh.length - 12} more in the app` : ''}`;
     const md = report(results.filter((r) => r.hits.length), q, `TigerBot watch: ${w.label || w.id}`);
     await sendAlert(`⛳ TigerBot: ${fresh.length} new tee time${fresh.length > 1 ? 's' : ''} — ${fresh[0].r.course.name}`, text, mdToHtml(md), fresh[0].r.bookUrl, route(w.to));
@@ -245,7 +249,7 @@ async function runWatches(debug) {
     const dates = expandDates(w.dates).filter((d) => d >= todayCT());
     const q = { dates, start: w.start, end: w.end, players: Number(w.players) };
     const wc = resolveCourses(w.courses);
-    const results = await hunt({ courses: wc, ...q, debug });
+    const results = await hunt({ courses: wc, ...q, debug, defaultWindow: String(w.dates).startsWith('every:') ? 8 : null });
     const { open, bad } = await alertNew(w, results, q, path.join(stateDir, `${w.id}.json`), async (seen) => sendNudges(w, wc, dates, seen, now));
     status[w.id] = { lastRun: now, open, checks: (status[w.id]?.checks || 0) + 1, trouble: bad };
   } catch (e) { console.log(`[watch ${w.id}] failed: ${e.message}`); status[w.id] = { ...(status[w.id] || {}), lastRun: now, error: e.message.slice(0, 200) }; }

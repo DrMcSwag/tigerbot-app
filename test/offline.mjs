@@ -130,3 +130,15 @@ console.log('offline tests passed');
   assert.deepEqual(out.map((x) => [x.min, x.spots, x.price]), [[440, 3, 42.96], [840, 1, 42.96]]);
   console.log('eagle club ok');
 }
+
+// Repeating watches: "every:sat,sun" means the matching days in the next 10 days
+{
+  assert.deepEqual(expandDates('every:sat,sun', '2026-12-03'), ['2026-12-05', '2026-12-06', '2026-12-12', '2026-12-13']); // Thursday
+  assert.deepEqual(expandDates('every:sat', '2026-12-05'), ['2026-12-05', '2026-12-12']);
+  assert.deepEqual(expandDates('every:fri,sat,sun', '2026-11-29'), ['2026-11-29', '2026-12-04', '2026-12-05', '2026-12-06']);
+  const { liveWatches } = await import('../src/run.mjs');
+  assert.equal(liveWatches({ watches: [{ id: 'r', active: true, dates: 'every:sat,sun', until: '2027-01-24 23:59' }] }, '2026-12-02 09:00').length, 1);
+  const L = await import('../helper/lib.js');
+  assert.deepEqual(L.expandDates('every:sat,sun', '2026-12-03'), expandDates('every:sat,sun', '2026-12-03'));
+  console.log('repeat ok');
+}

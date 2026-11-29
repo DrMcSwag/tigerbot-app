@@ -96,6 +96,7 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
     <h2>When</h2>
     <label class="f" for="when">Dates</label>
     <select id="when"></select>
+    <div class="hint hide" id="repeatHint"></div>
     <div class="row" id="customDates" style="margin-top:8px">
       <div><label class="f" for="d1">From</label><input type="date" id="d1"></div>
       <div><label class="f" for="d2">To</label><input type="date" id="d2"></div>
@@ -263,6 +264,13 @@ function dateChoices() {
     ['next', `Next weekend · ${nice(addD(sat, 7))}–${nice(addD(sat, 8))}`, addD(sat, 7), addD(sat, 8)],
     ['pick', 'Pick dates…', '', ''],
   ];
+  // Repeating choices (for watches). For a one-off check they mean the next matching day or days.
+  for (const [days, name] of [['sat,sun', 'Every weekend (Sat–Sun)'], ['sat', 'Every Saturday'], ['sun', 'Every Sunday'], ['fri,sat,sun', 'Every Fri–Sun']]) {
+    const want = days.split(',').map((x) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(x));
+    let a = t; while (!want.includes(dowOf(a))) a = addD(a, 1);
+    let b = a; while (want.includes(dowOf(addD(b, 1)))) b = addD(b, 1);
+    c.push(['r:' + days, `🔁 ${name}`, a, b]);
+  }
   return c;
 }
 const times = []; for (let m = 5 * 60; m <= 19 * 60 + 30; m += 30) times.push(m);
@@ -281,7 +289,11 @@ function syncWhen() {
   const v = $('#when').value; $('#customDates').classList.toggle('hide', v !== 'pick');
   const s = $('#stop'), [d1, d2] = range();
   const thu = d1 ? addD(d1, -((dowOf(d1) + 3) % 7 || 7)) : '';
-  const opts = [['end', 'When the last tee window ends'], ...(thu && thu >= ctToday() ? [['thu', `Thursday before · ${nice(thu)} 6 PM`]] : []), ['custom', 'Pick a stop time…']];
+  const rpt = v.startsWith('r:');
+  const opts = rpt ? [['w8', 'After 8 weeks'], ['w4', 'After 4 weeks'], ['w12', 'After 12 weeks']]
+    : [['end', 'When the last tee window ends'], ...(thu && thu >= ctToday() ? [['thu', `Thursday before · ${nice(thu)} 6 PM`]] : []), ['custom', 'Pick a stop time…']];
+  $('#repeatHint').classList.toggle('hide', !rpt);
+  $('#repeatHint').textContent = MODE === 'watch' ? 'Watches every week until it stops. It looks 10 days ahead, so it also catches sheets that open early.' : `Check now looks at the next one: ${nice(d1)}${d2 !== d1 ? '–' + nice(d2) : ''}. Switch to Watch & alert to repeat it weekly.`;
   const keep = s.value; s.innerHTML = opts.map(([k, l]) => `<option value="${k}">${l}</option>`).join(''); if ([...s.options].some((o) => o.value === keep)) s.value = keep;
   s._thu = thu; $('#stopAt').classList.toggle('hide', s.value !== 'custom');
 }
@@ -313,7 +325,7 @@ document.querySelector('.quick').onclick = (e) => {
 $('#mode').onclick = (e) => { const m = e.target.dataset.m; if (!m) return; MODE = m;
   document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
   $('#watchOpts').classList.toggle('hide', m !== 'watch');
-  $('#go').textContent = m === 'spot' ? 'Check now' : 'Start watch';
+  $('#go').textContent = m === 'spot' ? 'Check now' : 'Start watch'; syncWhen();
   $('#modeHint').textContent = m === 'spot' ? 'Checks once and shows what\'s open.' : 'Rechecks every 15 min and pings your phone on each new opening.'; };
 function show(v) { for (const s of ['find', 'watch', 'set']) $('#v-' + s).classList.toggle('hide', s !== v);
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (v === 'watch') loadWatches(); }
@@ -337,9 +349,11 @@ $('#go').onclick = async () => {
   try {
     await deriveIdentity();
     if (MODE === 'watch') {
-      const s = $('#stop').value;
-      const stop_at = s === 'thu' ? `${$('#stop')._thu} 18:00` : s === 'custom' ? ($('#stopAt').value || '').replace('T', ' ') : '';
-      const label = `${names.length > 3 ? names.length + ' courses' : names.join(', ')} · ${nice(d1)}${d2 !== d1 ? '–' + nice(d2) : ''} · ${lab(+t1.slice(0, 2) * 60 + +t1.slice(3))}–${lab(+t2.slice(0, 2) * 60 + +t2.slice(3))} · ${pl}p`;
+      const s = $('#stop').value; const when = $('#when').value; const rpt = when.startsWith('r:') ? when.slice(2) : '';
+      const stop_at = rpt ? `${addD(ctToday(), 7 * +(s.slice(1) || 8))} 23:59` : s === 'thu' ? `${$('#stop')._thu} 18:00` : s === 'custom' ? ($('#stopAt').value || '').replace('T', ' ') : '';
+      const dayNames = rpt.split(',').map((x) => x[0].toUpperCase() + x.slice(1)).join('/');
+      if (rpt) { base.repeat_days = rpt; base.date_from = ctToday(); base.date_to = ''; }
+      const label = `${names.length > 3 ? names.length + ' courses' : names.join(', ')} · ${rpt ? 'Every ' + dayNames : nice(d1) + (d2 !== d1 ? '–' + nice(d2) : '')} · ${lab(+t1.slice(0, 2) * 60 + +t1.slice(3))}–${lab(+t2.slice(0, 2) * 60 + +t2.slice(3))} · ${pl}p`;
       await dispatch('watch-start.yml', { ...base, label, stop_at, owner: cfg().owner, alert_to: await alertTo() });
       toast('Watch started. You\'ll get a push on each new opening.', 4500);
       setTimeout(() => show('watch'), 1200);
@@ -377,7 +391,7 @@ async function spot(inputs) {
 
 function renderResults(last) {
   const hits = last.results.filter((r) => r.hits.length), rest = last.results.filter((r) => !r.hits.length);
-  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">hidden from cloud · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
+  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : /not open yet/.test(r.detail || '') ? esc(r.detail) : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">hidden from cloud · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
   const seen = new Set();
   return `<div class="mut" style="margin:8px 0">Checked ${esc(last.checkedAt)} CT</div>` +
     hits.map((r) => `<div class="hit"><b>${esc(r.course)}</b> · ${nice(r.date)}<br>${r.hits.slice(0, 10).map((h) => `${esc(h.label)}${h.sub ? ' (' + esc(h.sub) + ')' : ''}${h.spots != null ? ` · ${esc(h.spots)} open` : ''}${h.price ? ` · $${Math.round(h.price)}` : ''}${h.rate ? ` · <span class="mut">${esc(h.rate)}</span>` : ''}`).join('<br>')}${r.hits.length > 10 ? `<br><span class="mut">+${r.hits.length - 10} more</span>` : ''}${r.note ? `<div class="mut">⚠️ ${esc(r.note)}</div>` : ''}<br><a class="book" href="${esc(r.bookUrl)}" target="_blank" rel="noopener">Book ↗</a> <span class="mut">${esc(r.phone)}</span></div>`).join('') +

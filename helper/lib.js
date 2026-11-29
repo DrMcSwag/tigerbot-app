@@ -5,7 +5,14 @@ export function nowCT(d = new Date()) {
   return `${p.year}-${p.month}-${p.day} ${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
 }
 export function addDays(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
-export function expandDates(spec) {
+export function expandDates(spec, from = nowCT().slice(0, 10), ahead = 10) {
+  if (String(spec).startsWith('every:')) {
+    const D = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const want = new Set(String(spec).slice(6).split(',').map((x) => D.indexOf(x.trim().slice(0, 3).toLowerCase())).filter((i) => i >= 0));
+    const days = [];
+    for (let i = 0; i <= ahead; i++) { const d = addDays(from, i); const [y, m, dd] = d.split('-').map(Number); if (want.has(new Date(Date.UTC(y, m - 1, dd)).getUTCDay())) days.push(d); }
+    return days;
+  }
   const out = [];
   for (const part of String(spec || '').split(',').map((s) => s.trim()).filter(Boolean)) {
     if (part.includes('..')) { let [a, b] = part.split('..').map((s) => s.trim()); for (let i = 0; a <= b && i < 60; i++, a = addDays(a, 1)) out.push(a); } else out.push(part);
