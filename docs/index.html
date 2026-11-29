@@ -134,7 +134,7 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
     <h2>1 · Connect</h2>
     <label class="f" for="tok">TigerBot key</label>
     <input type="password" id="tok" placeholder="github_pat_…" autocomplete="off">
-    <div class="hint">Your key from the TigerBot owner. It stays on this device.</div>
+    <div class="hint">Paste your key, or your whole invite link. It stays on this device.</div>
     <button class="go" id="save" style="margin-top:14px">Save</button>
     <div class="hint" id="setMsg"></div>
   </div>
@@ -180,6 +180,14 @@ if (!store.get('owner')) store.set('owner', rnd(10));
 if (!store.get('topic')) store.set('topic', 'tigerbot-' + rnd(14));
 // Invite links carry a key after the # (never sent to any server). Save it, then wipe it from the address bar.
 (() => { const m = location.hash.match(/k=([A-Za-z0-9_]+)/); if (m) { store.set('tok', m[1]); history.replaceState(null, '', location.pathname); } })();
+// One identity per key: the same key on your phone and PC shows the same watches and uses the same alert channel.
+async function deriveIdentity() {
+  const tok = store.get('tok'); if (!tok || store.get('idFor') === tok.slice(-8)) return;
+  const h = async (x) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x))), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  store.set('owner', (await h('tigerbot-owner|' + tok)).slice(0, 10));
+  if (!store.get('topicCustom')) store.set('topic', 'tigerbot-' + (await h('tigerbot-topic|' + tok)).slice(0, 16));
+  store.set('idFor', tok.slice(-8));
+}
 const cfg = () => ({ tok: store.get('tok'), topic: store.get('topic'), email: store.get('email'), owner: store.get('owner'), repo: REPO });
 let MODE = 'spot', COURSES = [], PICK = new Set(JSON.parse(store.get('pick', '[]')));
 
@@ -321,6 +329,7 @@ $('#go').onclick = async () => {
   const base = { course: 'Custom list (more courses box)', more_courses: ids.join(','), date_from: d1, date_to: d2 === d1 ? '' : d2, earliest: t1, latest: t2, players: pl };
   const btn = $('#go'); btn.disabled = true;
   try {
+    await deriveIdentity();
     if (MODE === 'watch') {
       const s = $('#stop').value;
       const stop_at = s === 'thu' ? `${$('#stop')._thu} 18:00` : s === 'custom' ? ($('#stopAt').value || '').replace('T', ' ') : '';
@@ -392,7 +401,7 @@ function syncSetup() {
   $('#openNtfy').href = `https://ntfy.sh/${encodeURIComponent(cfg().topic)}`;
 }
 syncSetup();
-$('#topic').onchange = () => { const v = $('#topic').value.trim().replace(/[^A-Za-z0-9_-]/g, ''); if (v.length >= 8) store.set('topic', v); else toast('Channel needs 8+ letters or numbers.'); syncSetup(); };
+$('#topic').onchange = () => { const v = $('#topic').value.trim().replace(/[^A-Za-z0-9_-]/g, ''); if (v.length >= 8) { store.set('topic', v); store.set('topicCustom', '1'); } else toast('Channel needs 8+ letters or numbers.'); syncSetup(); };
 $('#email').onchange = () => { store.set('email', $('#email').value.trim()); };
 $('#copyTopic').onclick = async () => { try { await navigator.clipboard.writeText(cfg().topic); toast('Channel copied.'); } catch { toast(cfg().topic, 8000); } };
 $('#testAlert').onclick = async () => {
@@ -400,10 +409,12 @@ $('#testAlert').onclick = async () => {
   catch { toast('Could not send the test.'); }
 };
 $('#save').onclick = async () => {
-  store.set('tok', $('#tok').value.trim());
+  const raw = $('#tok').value.trim(); const m = raw.match(/k=([A-Za-z0-9_]+)/);
+  store.set('tok', m ? m[1] : raw);
   $('#setMsg').textContent = 'Testing…';
   try {
     if (!cfg().tok) throw new Error('Paste your key first.');
+    await deriveIdentity(); syncSetup();
     const j = await gh(''); $('#setMsg').textContent = '✅ Connected.';
     $('#inviteCard').classList.toggle('hide', !j.permissions?.admin);
     await loadCourses(); setTimeout(() => show('find'), 700);
@@ -418,6 +429,7 @@ $('#invCopy').onclick = async () => {
 
 fillForm();
 loadCourses();
+deriveIdentity().then(syncSetup);
 if (!cfg().tok) show('set'); else gh('').then((j) => $('#inviteCard').classList.toggle('hide', !j.permissions?.admin)).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
