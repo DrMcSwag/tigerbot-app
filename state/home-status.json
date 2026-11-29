@@ -1,0 +1,13 @@
+{
+ "at": "2026-11-29 08:47",
+ "atMs": 1795963639660,
+ "courses": {
+  "memorial-park": {
+   "status": "error",
+   "detail": "engine self-test by Claude",
+   "dates": [
+    "2026-12-05"
+   ]
+  }
+ }
+}
