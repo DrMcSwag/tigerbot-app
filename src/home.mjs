@@ -1,0 +1,57 @@
+// Takes a reading sent by the home PC helper (tee sheets that cloud servers cannot see) and alerts live watches on anything new.
+//   REPORT='{"v":1,"results":[{"id":"memorial-park","date":"2026-12-05","status":"ok","slots":[[450,4,1,128.48,18]]}]}' node src/home.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolveCourses, liveWatches, qualify, dedupe, alertNew, sheetUrl } from './run.mjs';
+import { expandDates, nowCT, todayCT } from './util.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const COURSES = JSON.parse(fs.readFileSync(path.join(ROOT, 'courses.json'), 'utf8')).courses;
+
+export function parseReport(raw) {
+  const j = JSON.parse(raw);
+  if (!j || !Array.isArray(j.results) || j.results.length > 60) throw new Error('bad report');
+  const out = [];
+  for (const r of j.results) {
+    const course = COURSES.find((c) => c.id === r.id && c.assist === 'nudge');
+    if (!course || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || '')) continue; // only courses the helper is meant to read
+    const status = ['ok', 'needs-you', 'error'].includes(r.status) ? r.status : 'error';
+    const slots = status === 'ok' && Array.isArray(r.slots) ? r.slots.slice(0, 200).map((x) => ({ min: +x[0], spots: x[1] == null ? null : +x[1], minPlayers: x[2] == null ? null : +x[2], price: x[3] == null ? null : +x[3], holes: x[4] == null ? null : +x[4] }))
+      .filter((x) => Number.isInteger(x.min) && x.min >= 240 && x.min <= 1260) : [];
+    out.push({ id: course.id, date: r.date, status, detail: String(r.detail || '').replace(/[^\w .,:()'/-]/g, '').slice(0, 120), slots: dedupe(slots) });
+  }
+  return out;
+}
+
+export async function handle(results) {
+  const now = nowCT(), atMs = Date.now();
+  const stateDir = path.join(ROOT, 'state'); fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, 'home-snap.json'), JSON.stringify({ at: now, atMs, results }) + '\n');
+  // Per course: ok if any date read fine; needs-you if a robot check stopped it.
+  const courses = {};
+  for (const r of results) {
+    const c = (courses[r.id] ||= { status: r.status, detail: r.detail, dates: [] });
+    c.dates.push(r.date);
+    if (r.status === 'ok') { c.status = 'ok'; c.detail = ''; } else if (c.status !== 'ok' && r.status === 'needs-you') { c.status = 'needs-you'; c.detail = r.detail; }
+  }
+  fs.writeFileSync(path.join(stateDir, 'home-status.json'), JSON.stringify({ at: now, atMs, courses }, null, 1) + '\n');
+
+  const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'watches.json'), 'utf8'));
+  for (const w of liveWatches(doc, now)) try {
+    const ids = new Set(resolveCourses(w.courses).map((c) => c.id));
+    const dates = expandDates(w.dates).filter((d) => d >= todayCT());
+    const mine = results.filter((r) => ids.has(r.id) && dates.includes(r.date));
+    if (!mine.length) continue;
+    const q = { dates, start: w.start, end: w.end, players: Number(w.players) };
+    const rs = mine.map((r) => { const course = COURSES.find((c) => c.id === r.id); return { course, date: r.date, status: r.status === 'ok' ? 'ok' : 'blocked', platform: 'home PC', detail: r.detail, bookUrl: sheetUrl(course), total: r.slots.length, hits: r.status === 'ok' ? qualify(course, r.slots.map((s) => ({ date: r.date, ...s })), q) : [] }; });
+    for (const r of rs) console.log(`${r.course.name} ${r.date}: ${r.status} via home PC — ${r.total} slots, ${r.hits.length} in window`);
+    await alertNew(w, rs, q, path.join(stateDir, `home-${w.id}.json`));
+  } catch (e) { console.log(`[home ${w.id}] failed: ${e.message}`); }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const results = parseReport(process.env.REPORT || '');
+  console.log(`Home PC report: ${results.length} readings (${results.filter((r) => r.status === 'ok').length} ok, ${results.filter((r) => r.status === 'needs-you').length} need a person)`);
+  await handle(results);
+}

@@ -4,7 +4,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
 import { adapters } from './adapters.mjs';
 import { expandDates, hmToMin, minToLabel, minToHm, dow, todayCT, nowCT, addDays, diffMin, TZ } from './util.mjs';
 import { sendAlert } from './notify.mjs';
@@ -38,13 +37,21 @@ export function resolveCourses(spec = 'all') {
   return [...new Map(picked.map((c) => [c.id, c])).values()];
 }
 
+export const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch { return null; } };
 export const sheetUrl = (c) => c.sources?.[0]?.book || c.sources?.[0]?.url || null;
 // Bot-walled courses: the cloud never tries to get past the wall. The home PC (real Chrome, TIGERBOT_CHANNEL set) still reads what it can.
 const isNudge = (c) => c.assist === 'nudge' && !process.env.TIGERBOT_CHANNEL;
 
 async function checkCourseDate(ctx, course, date, players, debug) {
   if (course.status === 'manual' || !course.sources.length) return { status: 'manual', slots: [], bookUrl: null, detail: course.notes || 'call' };
-  if (isNudge(course)) return { status: 'nudge', slots: [], bookUrl: sheetUrl(course), detail: 'bot wall — tap to check' };
+  if (isNudge(course)) {
+    // The home PC helper reads these from a normal browser. Use its reading when it is fresh.
+    const snap = readJson('state/home-snap.json');
+    // (Spot checks only. For watches the home report itself sends the alerts, so they are not sent twice.)
+    const hit = snap && process.env.TIGERBOT_USE_HOME && Date.now() - snap.atMs < 30 * 60000 ? (snap.results || []).find((x) => x.id === course.id && x.date === date) : null;
+    if (hit && hit.status === 'ok') return { status: 'ok', platform: 'home PC', slots: hit.slots.map((x) => ({ date, ...x })), bookUrl: sheetUrl(course), detail: `read by the home PC at ${snap.at.slice(11)}` };
+    return { status: 'nudge', slots: [], bookUrl: sheetUrl(course), detail: hit && hit.status === 'needs-you' ? 'robot check — needs a person at the home PC' : 'bot wall — tap to check' };
+  }
   let best = null;
   for (const src of course.sources) {
     const fn = adapters[src.platform];
@@ -110,6 +117,7 @@ export function qualify(course, slots, { start, end, players }) {
 
 export async function hunt({ courses, dates, start, end, players, debug }) {
   // Home PC: TIGERBOT_CHANNEL=chrome uses installed Google Chrome; TIGERBOT_HEADED=1 runs a real window parked off-screen.
+  const { chromium } = await import('playwright');
   const headed = !!process.env.TIGERBOT_HEADED;
   const browser = await chromium.launch({ headless: !headed, channel: process.env.TIGERBOT_CHANNEL || undefined,
     args: headed ? ['--window-position=-2400,-2400', '--window-size=1366,900'] : [] });
@@ -179,7 +187,9 @@ export function nudgeTimes(course, date, start) {
 
 async function sendNudges(w, courses, dates, seen, now) {
   const due = [];
-  for (const c of courses.filter(isNudge)) for (const d of dates) for (const n of nudgeTimes(c, d, w.start)) {
+  const home = readJson('state/home-status.json');
+  const homeOk = (c) => home && Date.now() - home.atMs < 45 * 60000 && home.courses?.[c.id]?.status === 'ok';
+  for (const c of courses.filter(isNudge).filter((c) => !homeOk(c))) for (const d of dates) for (const n of nudgeTimes(c, d, w.start)) {
     const key = `nudge|${c.id}|${d}|${n.at}`;
     if (seen.has(key) || n.at > now) continue;
     seen.add(key);
@@ -190,6 +200,28 @@ async function sendNudges(w, courses, dates, seen, now) {
     await sendAlert(`TigerBot nudge: check ${c.name} now`, text, text.replace(/\n/g, '<br>'), sheetUrl(c), route(w.to));
     console.log(`[watch ${w.id}] nudge sent: ${c.name} ${d} (${n.why})`);
   }
+}
+
+// Compare what is open now with what this watch already alerted on, alert on anything new, and save the new memory.
+export async function alertNew(w, results, q, sf, before) {
+  const seen = new Set(fs.existsSync(sf) ? JSON.parse(fs.readFileSync(sf, 'utf8')) : []);
+  const fresh = results.flatMap((r) => r.hits.filter((h) => !seen.has(slotKey(r, h))).map((h) => ({ r, h })));
+  const current = results.flatMap((r) => r.hits.map((h) => slotKey(r, h)));
+  if (before) await before(seen);
+  // Remember only what is open right now, so a time that gets booked and later reopens (a cancellation) alerts again.
+  // Keep earlier entries for anything that could not be read this round, so a failed check never causes repeat alerts.
+  const unread = results.filter((r) => r.status !== 'ok').map((r) => `${r.course.id}|${r.date}|`);
+  const carry = [...seen].filter((k) => k.startsWith('nudge|') || unread.some((p) => k.startsWith(p)));
+  fs.writeFileSync(sf, JSON.stringify([...new Set([...carry, ...current])], null, 1));
+  if (fresh.length) {
+    const lines = fresh.slice(0, 12).map(({ r, h }) => `${r.course.name} ${dow(r.date)} ${r.date.slice(5)} ${h.label}${h.sub ? ' ' + h.sub : ''}${h.price ? ' ' + money(h.price) : ''}\n${r.bookUrl}${r.course.alwaysNote ? '\n' + r.course.notes : ''}`);
+    const text = `⛳ TigerBot: ${fresh.length} new opening${fresh.length > 1 ? 's' : ''}\n\n${lines.join('\n\n')}${fresh.length > 12 ? `\n\n+${fresh.length - 12} more in the app` : ''}`;
+    const md = report(results.filter((r) => r.hits.length), q, `TigerBot watch: ${w.label || w.id}`);
+    await sendAlert(`⛳ TigerBot: ${fresh.length} new tee time${fresh.length > 1 ? 's' : ''} — ${fresh[0].r.course.name}`, text, mdToHtml(md), fresh[0].r.bookUrl, route(w.to));
+    console.log(text.replace(/https?:\S+/g, '[link]'));
+  } else console.log(`[watch ${w.id}] nothing new (${current.length} still open)`);
+  const bad = [...new Set(results.filter((r) => !['ok', 'manual', 'nudge', 'call'].includes(r.status)).map((r) => r.course.name))];
+  return { open: current.length, bad };
 }
 
 const slotKey = (r, h) => `${r.course.id}|${r.date}|${h.label}|${h.sub || ''}`;
@@ -214,32 +246,15 @@ async function runWatches(debug) {
     const q = { dates, start: w.start, end: w.end, players: Number(w.players) };
     const wc = resolveCourses(w.courses);
     const results = await hunt({ courses: wc, ...q, debug });
-    const sf = path.join(stateDir, `${w.id}.json`);
-    const seen = new Set(fs.existsSync(sf) ? JSON.parse(fs.readFileSync(sf, 'utf8')) : []);
-    const fresh = results.flatMap((r) => r.hits.filter((h) => !seen.has(slotKey(r, h))).map((h) => ({ r, h })));
-    const current = results.flatMap((r) => r.hits.map((h) => slotKey(r, h)));
-    await sendNudges(w, wc, dates, seen, now);
-    // Remember only what is open right now, so a time that gets booked and later reopens (a cancellation) alerts again.
-    // Keep earlier entries for anything that could not be read this round, so a failed check never causes repeat alerts.
-    const unread = results.filter((r) => r.status !== 'ok').map((r) => `${r.course.id}|${r.date}|`);
-    const carry = [...seen].filter((k) => k.startsWith('nudge|') || unread.some((p) => k.startsWith(p)));
-    fs.writeFileSync(sf, JSON.stringify([...new Set([...carry, ...current])], null, 1));
-    const bad = results.filter((r) => !['ok', 'manual', 'nudge', 'call'].includes(r.status)).map((r) => r.course.name);
-    status[w.id] = { lastRun: now, open: current.length, checks: (status[w.id]?.checks || 0) + 1, trouble: [...new Set(bad)] };
-    if (fresh.length) {
-      const lines = fresh.map(({ r, h }) => `${r.course.name} ${dow(r.date)} ${r.date.slice(5)} ${h.label}${h.sub ? ' ' + h.sub : ''}${h.price ? ' ' + money(h.price) : ''}\n${r.bookUrl}${r.course.alwaysNote ? '\n' + r.course.notes : ''}`);
-      const text = `⛳ TigerBot: ${fresh.length} new opening${fresh.length > 1 ? 's' : ''}\n\n${lines.join('\n\n')}`;
-      const md = report(results.filter((r) => r.hits.length), q, `TigerBot watch: ${w.label || w.id}`);
-      await sendAlert(`⛳ TigerBot: ${fresh.length} new tee time${fresh.length > 1 ? 's' : ''} — ${fresh[0].r.course.name}`, text, mdToHtml(md), fresh[0].r.bookUrl, route(w.to));
-      console.log(text);
-    } else console.log(`[watch ${w.id}] nothing new (${current.length} still open)`);
+    const { open, bad } = await alertNew(w, results, q, path.join(stateDir, `${w.id}.json`), async (seen) => sendNudges(w, wc, dates, seen, now));
+    status[w.id] = { lastRun: now, open, checks: (status[w.id]?.checks || 0) + 1, trouble: bad };
   } catch (e) { console.log(`[watch ${w.id}] failed: ${e.message}`); status[w.id] = { ...(status[w.id] || {}), lastRun: now, error: e.message.slice(0, 200) }; }
   fs.writeFileSync(statusFile, JSON.stringify(status, null, 1) + '\n');
   // Tidy up memory files of watches that have ended.
-  for (const f of fs.readdirSync(stateDir)) if (/^w\d.*\.json$/.test(f) && !live.some((w) => `${w.id}.json` === f)) fs.unlinkSync(path.join(stateDir, f));
+  for (const f of fs.readdirSync(stateDir)) if (/^(home-)?w\d.*\.json$/.test(f) && !live.some((w) => `${w.id}.json` === f.replace(/^home-/, ''))) fs.unlinkSync(path.join(stateDir, f));
 }
 
-function mdToHtml(md) {
+export function mdToHtml(md) {
   return md.split('\n').map((l) => l
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/^### (.*)/, '<h3>$1</h3>').replace(/^## (.*)/, '<h2>$1</h2>').replace(/^# (.*)/, '<h1>$1</h1>').replace(/^- (.*)/, '• $1<br>')).join('\n');
@@ -250,6 +265,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   fs.mkdirSync(OUT, { recursive: true });
   if (a.watch) { await runWatches(!!a.debug); process.exit(0); }
   if (!a.dates) { console.error('Need --dates (YYYY-MM-DD, list, or A..B). TigerBot never guesses dates.'); process.exit(2); }
+  process.env.TIGERBOT_USE_HOME = '1';
   const q = { dates: expandDates(a.dates), start: a.start || '06:00', end: a.end || '18:00', players: Number(a.players || 2) };
   const courses = resolveCourses(a.courses || 'all');
   const results = await hunt({ courses, ...q, debug: !!a.debug });

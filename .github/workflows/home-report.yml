@@ -1,0 +1,29 @@
+name: "(automatic) Home PC report"
+# Sent by the TigerBot Helper browser extension on the owner's home PC with tee sheets cloud servers cannot see.
+run-name: "Home PC report"
+on:
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "(filled in by the helper) readings"
+        required: true
+permissions: { contents: write }
+concurrency: { group: home-report, cancel-in-progress: false }
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Alert on new openings
+        env:
+          REPORT: ${{ inputs.report }}
+          TIGERBOT_KEY: ${{ secrets.TIGERBOT_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          node src/home.mjs
+          git config user.name tigerbot; git config user.email tigerbot@users.noreply.github.com
+          git add state/
+          git diff --cached --quiet && exit 0
+          git commit -qm "home report $(TZ=America/Chicago date '+%m/%d %H:%M')"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q && break; sleep $((i * 4)); done

@@ -134,7 +134,8 @@
           "courseId": 16555
         }
       ],
-      "assist": "nudge"
+      "assist": "nudge",
+      "windowDays": 14
     },
     {
       "id": "wildwood",

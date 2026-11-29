@@ -109,3 +109,15 @@ console.log('offline tests passed');
   assert.equal(open('', 'k'), null); assert.equal(open('v1.AAAA', 'k'), null); assert.equal(publicKey('k').length, 87);
   console.log('secret ok');
 }
+
+// Home PC report: only helper courses accepted, slots cleaned, watches alerted through the shared path
+{
+  const { parseReport } = await import('../src/home.mjs');
+  const rep = parseReport(JSON.stringify({ v: 1, results: [
+    { id: 'memorial-park', date: '2026-12-05', status: 'ok', slots: [[450, 4, 1, 128.48, 18], [450, 4, 1, 128.48, 18], [9999, 4], ['x']] },
+    { id: 'gus-wortham', date: '2026-12-05', status: 'ok', slots: [[450, 4]] },
+    { id: 'highland-pines', date: '2026-12-05', status: 'needs-you', detail: 'robot check <script>' } ] }));
+  assert.deepEqual(rep.map((r) => [r.id, r.status, r.slots.length]), [['memorial-park', 'ok', 1], ['highland-pines', 'needs-you', 0]]);
+  assert.equal(rep[1].detail, 'robot check script');
+  console.log('home report ok');
+}

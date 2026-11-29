@@ -36,3 +36,9 @@ This repo is public. Watch entries (courses, dates, times, player count) are vis
 - Never books, pays, creates accounts, or gets past a login or robot check.
 - Courses that hide their tee sheet from cloud servers (Memorial Park, Sharpstown, Highland Pines) return a tap-to-check link, and watches send timed nudges.
 - Never guesses dates. Book link on every hit.
+
+## Home PC helper (`helper/`)
+
+Memorial Park, Sharpstown and Highland Pines hide their tee sheets from cloud servers. The helper is a small Chrome extension for the owner's PC: about every 15 minutes, for live watches that include those courses, it opens the public tee sheet in the PC's own Chrome, reads it, and sends the reading to the engine (workflow "Home PC report"), which alerts on new openings. It never books or logs in. If a site shows a robot check, it stops and asks the person at the PC to pass it.
+
+Install: `chrome://extensions` → Developer mode → **Load unpacked** → choose the `helper` folder → paste your TigerBot key.

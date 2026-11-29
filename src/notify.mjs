@@ -1,7 +1,6 @@
 // Alerts. Two independent channels — either or both can be configured:
 //  1) ntfy push: each person's own channel (sent locked by the app), or the owner's NTFY_TOPIC secret
 //  2) Gmail SMTP: GMAIL_USER + GMAIL_APP_PASSWORD (+ ALERT_TO, SMS_TO email-to-text)
-import nodemailer from 'nodemailer';
 
 async function ntfy(subject, textBody, clickUrl, topic, email) {
   const NTFY_TOPIC = topic || process.env.NTFY_TOPIC;
@@ -26,6 +25,7 @@ async function ntfy(subject, textBody, clickUrl, topic, email) {
 async function gmail(subject, textBody, htmlBody) {
   const { GMAIL_USER, GMAIL_APP_PASSWORD, ALERT_TO, SMS_TO } = process.env;
   if (!GMAIL_USER || !GMAIL_APP_PASSWORD) return false;
+  const nodemailer = (await import('nodemailer')).default;
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
   const to = (ALERT_TO || GMAIL_USER).split(',').map((s) => s.trim()).filter(Boolean);
   await t.sendMail({ from: `TigerBot <${GMAIL_USER}>`, to, subject, text: textBody, html: htmlBody });

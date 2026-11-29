@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TigerBot Helper</title>
+<style>
+body{margin:0;background:#0b1f15;color:#eef5ef;font:14px/1.45 "Segoe UI",system-ui,sans-serif;min-width:380px}
+main{padding:16px;max-width:560px}
+h1{font-size:18px;margin:0 0 2px}.mut{color:#9cb8a6;font-size:12.5px}
+.card{background:#12301f;border:1px solid #24563a;border-radius:12px;padding:12px;margin-top:12px}
+input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid #24563a;background:#183d28;color:#eef5ef;font-size:14px}
+button{border:0;border-radius:8px;padding:9px 14px;font-weight:700;background:#f2a33a;color:#1b1206;cursor:pointer;margin-top:8px}
+button.g{background:transparent;border:1px solid #24563a;color:#eef5ef;font-weight:400}
+table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:5px 0;border-top:1px solid #24563a;vertical-align:top}
+.ok{color:#5fd38d}.bad{color:#ff7a6b}.warn{color:#ffcf7a}a{color:#ffcf7a}
+</style></head><body><main>
+<h1>⛳ TigerBot Helper</h1>
+<div class="mut">Reads Memorial Park, Sharpstown and Highland Pines from this PC for your TigerBot watches. Never books or logs in. If a site shows a robot check, it stops and asks you.</div>
+<div class="card">
+  <b>TigerBot key</b>
+  <input id="tok" type="password" placeholder="Paste your key or your whole invite link" autocomplete="off">
+  <button id="save">Save</button> <span id="saved" class="mut"></span>
+</div>
+<div class="card">
+  <b>Status</b> <span id="state" class="mut"></span>
+  <div id="note" style="margin-top:4px"></div>
+  <table id="rows"></table>
+  <button id="now" class="g">Check now</button>
+</div>
+<div class="mut" style="margin-top:10px">Works while this PC is on and Chrome is open. It checks about every 15 minutes, only for watches that include these courses.</div>
+</main><script src="panel.js"></script></body></html>

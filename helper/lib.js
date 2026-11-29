@@ -1,0 +1,63 @@
+// Shared logic for the TigerBot Helper (no browser APIs here, so it can be tested on its own).
+export const TZ = 'America/Chicago';
+export function nowCT(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
+}
+export function addDays(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+export function expandDates(spec) {
+  const out = [];
+  for (const part of String(spec || '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    if (part.includes('..')) { let [a, b] = part.split('..').map((s) => s.trim()); for (let i = 0; a <= b && i < 60; i++, a = addDays(a, 1)) out.push(a); } else out.push(part);
+  }
+  return [...new Set(out)].sort();
+}
+export function liveWatches(doc, now = nowCT()) {
+  return (doc.watches || []).filter((w) => w.active && !(w.until && now >= w.until) && expandDates(w.dates).some((d) => d >= now.slice(0, 10)));
+}
+export function resolveCourses(all, spec = 'all') {
+  const s = String(spec).trim().toLowerCase(); const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (s === 'all' || s === '') return all.filter((c) => c.status !== 'excluded');
+  const picked = [];
+  for (const tok of s.split(',').map((t) => t.trim()).filter(Boolean)) {
+    if (tok === 'all') { picked.push(...all.filter((c) => c.status !== 'excluded')); continue; }
+    const byRegion = all.filter((c) => c.region?.includes(tok) && c.status !== 'excluded');
+    if (byRegion.length) { picked.push(...byRegion); continue; }
+    const hit = all.find((c) => c.id === tok || norm(c.name).includes(norm(tok)) || norm(c.id).includes(norm(tok)));
+    if (hit) picked.push(hit);
+  }
+  return [...new Map(picked.map((c) => [c.id, c])).values()];
+}
+// Which helper course + date pairs do the live watches need? Soonest dates first, capped so the PC stays gentle on the sites.
+export const HOME_PLATFORMS = ['tenfore', 'ezlinks'];
+export function jobsFor(watchDoc, courses, now = nowCT(), cap = 10) {
+  const today = now.slice(0, 10); const jobs = new Map();
+  const home = courses.filter((c) => c.assist === 'nudge' && HOME_PLATFORMS.includes(c.sources?.[0]?.platform));
+  for (const w of liveWatches(watchDoc, now)) {
+    const ids = new Set(resolveCourses(courses, w.courses).map((c) => c.id));
+    for (const c of home.filter((c) => ids.has(c.id))) for (const d of expandDates(w.dates)) {
+      if (d < today || d > addDays(today, c.windowDays ?? 14)) continue;
+      jobs.set(`${c.id}|${d}`, { course: c, date: d });
+    }
+  }
+  return [...jobs.values()].sort((a, b) => a.date.localeCompare(b.date) || a.course.id.localeCompare(b.course.id)).slice(0, cap);
+}
+export const isChallenge = (title, text) => /just a moment|attention required/i.test(title || '') || /performing security verification|verify you are human|verifying you are human|are you a robot|i'm not a robot|complete the captcha/i.test(text || '');
+
+const clock = (h, m, ap) => ((+h % 12) + (/p/i.test(ap) ? 12 : 0)) * 60 + +m;
+// TenFore cards: "8:20 AM / 18 / 1-2 / $35.55 / Regular GF"
+export function parseTenfore(text) {
+  const slots = [];
+  for (const m of String(text).matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)\s*\n\s*(\d{1,2})\s*\n\s*(\d)(?:\s*-\s*(\d))?\s*\n\s*\$([\d.]+)/g)) slots.push([clock(m[1], m[2], m[3]), +(m[6] || m[5]), +m[5], +m[7], +m[4]]);
+  const none = /No tee times match|Call For Tee Time Availability|No online bookings|Course (and putting greens? )?closed|closed for overseeding/i.test(text);
+  return { slots, known: slots.length > 0 || none };
+}
+// EZLinks rows: "8:10 AM / $95.00 / 2 – 4 Players"; the page also prints the date it is showing as "MM/DD/YYYY /".
+export function parseEzlinks(text, date) {
+  const shown = (String(text).match(/(\d{2})\/(\d{2})\/(\d{4})\s*\//) || []).slice(1);
+  const shownDate = shown.length ? `${shown[2]}-${shown[0]}-${shown[1]}` : null;
+  const slots = [];
+  for (const m of String(text).matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)\s*\n\s*\$([\d.]+)\s*\n+\s*(\d)(?:\s*[–-]\s*(\d))?\s*Players?/g)) slots.push([clock(m[1], m[2], m[3]), +(m[6] || m[5]), +m[5], +m[4], null]);
+  const none = /no tee times|no results|no times available/i.test(text);
+  return { slots, shownDate, wrongDate: !!shownDate && shownDate !== date, known: (slots.length > 0 || none) && (!shownDate || shownDate === date) };
+}

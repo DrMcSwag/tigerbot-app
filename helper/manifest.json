@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "TigerBot Helper",
+  "version": "1.0.0",
+  "description": "Reads the tee sheets that hide from cloud servers (Memorial Park, Sharpstown, Highland Pines) from this PC, for TigerBot watches. Never books, logs in, or gets past a robot check.",
+  "icons": { "48": "icon-48.png", "128": "icon-128.png" },
+  "action": { "default_title": "TigerBot Helper", "default_popup": "panel.html" },
+  "options_page": "panel.html",
+  "background": { "service_worker": "bg.js", "type": "module" },
+  "permissions": ["alarms", "storage", "scripting", "notifications", "tabs"],
+  "host_permissions": [
+    "https://fox.tenfore.golf/*",
+    "https://*.ezlinksgolf.com/*",
+    "https://raw.githubusercontent.com/*",
+    "https://api.github.com/*"
+  ]
+}

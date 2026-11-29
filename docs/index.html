@@ -89,7 +89,7 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
       <button data-q="all">All</button><button data-q="houston">Houston</button><button data-q="setx">SE Texas</button><button data-q="none">Clear</button>
     </div>
     <div class="chips" id="courses"><span class="mut">Loading courses…</span></div>
-    <div class="hint"><span class="chip" style="padding:1px 6px;font-size:11px">tap-alert</span> = site blocks bots; a watch sends you timed "check now" nudges with the link instead.</div>
+    <div class="hint"><span class="chip" style="padding:1px 6px;font-size:11px">tap-alert</span> = hidden from cloud servers. Watched by the owner's home PC when it's on; otherwise you get timed "check now" nudges.</div>
   </div>
 
   <div class="card">
@@ -121,6 +121,10 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
   <div class="card">
     <h2>Active watches</h2>
     <div id="watches"><span class="mut">Loading…</span></div>
+  </div>
+  <div class="card">
+    <h2>Home PC helper</h2>
+    <div id="home" class="mut">Loading…</div>
   </div>
   <div class="card">
     <h2>Last check</h2>
@@ -373,7 +377,7 @@ async function spot(inputs) {
 
 function renderResults(last) {
   const hits = last.results.filter((r) => r.hits.length), rest = last.results.filter((r) => !r.hits.length);
-  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">bot wall · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
+  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">hidden from cloud · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
   const seen = new Set();
   return `<div class="mut" style="margin:8px 0">Checked ${esc(last.checkedAt)} CT</div>` +
     hits.map((r) => `<div class="hit"><b>${esc(r.course)}</b> · ${nice(r.date)}<br>${r.hits.slice(0, 10).map((h) => `${esc(h.label)}${h.sub ? ' (' + esc(h.sub) + ')' : ''}${h.spots != null ? ` · ${esc(h.spots)} open` : ''}${h.price ? ` · $${Math.round(h.price)}` : ''}${h.rate ? ` · <span class="mut">${esc(h.rate)}</span>` : ''}`).join('<br>')}${r.hits.length > 10 ? `<br><span class="mut">+${r.hits.length - 10} more</span>` : ''}${r.note ? `<div class="mut">⚠️ ${esc(r.note)}</div>` : ''}<br><a class="book" href="${esc(r.bookUrl)}" target="_blank" rel="noopener">Book ↗</a> <span class="mut">${esc(r.phone)}</span></div>`).join('') +
@@ -392,6 +396,12 @@ async function loadWatches() {
       <div class="mut">Until ${esc(w.until)} CT · ${st[w.id]?.lastRun ? `last check ${esc(st[w.id].lastRun.slice(5))}, ${st[w.id].open ?? 0} open` : 'first check in a few minutes'}${st[w.id]?.trouble?.length ? `<br>⚠️ couldn't read: ${esc(st[w.id].trouble.join(', '))}` : ''}</div>
       <button class="ghost danger" style="margin-top:6px" data-stop="${esc(w.id)}">Stop</button></div>`).join('') : '<span class="mut">No active watches. Start one from Find → Watch &amp; alert.</span>';
   } catch (e) { box.innerHTML = `<span class="mut">${esc(e.message)}</span>`; }
+  try {
+    const h = await readFile('state/home-status.json'); const mins = Math.round((Date.now() - h.atMs) / 60000);
+    const names = (id) => (COURSES.find((c) => c.id === id)?.name || id).replace(/ \(.*\)/, '');
+    const list = Object.entries(h.courses || {}).map(([id, c]) => `${esc(names(id))} ${c.status === 'ok' ? '✓' : c.status === 'needs-you' ? '— <b>needs a person at the PC (robot check)</b>' : '— could not read'}`).join('<br>');
+    $('#home').innerHTML = mins <= 40 ? `<span style="color:var(--ok)">On</span> · last report ${mins} min ago<br>${list}` : `<span style="color:var(--acc2)">Off</span> · last seen ${esc(h.at.slice(5))} CT. Memorial Park, Sharpstown and Highland Pines fall back to nudges.`;
+  } catch { $('#home').innerHTML = 'Not set up yet. Memorial Park, Sharpstown and Highland Pines use tap-to-check nudges.'; }
   try { $('#last').innerHTML = renderResults(JSON.parse(store.get('last'))); } catch { $('#last').innerHTML = '<span class="mut">No checks yet on this device.</span>'; }
 }
 $('#watches').onclick = async (e) => { const id = e.target.dataset.stop; if (!id) return; e.target.disabled = true; e.target.textContent = 'Stopping…';
