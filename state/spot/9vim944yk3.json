@@ -1,0 +1,669 @@
+{
+ "checkedAt": "2026-11-29 07:19",
+ "checkedAtMs": 1795958350957,
+ "runId": "46266651045",
+ "query": {
+  "dates": [
+   "2026-11-30"
+  ],
+  "start": "07:00",
+  "end": "10:00",
+  "players": 2,
+  "courses": [
+   "Highland Pines",
+   "Eagle Pointe",
+   "Gus Wortham",
+   "Sam Rayburn (Rayburn Resort)",
+   "Bayou Din",
+   "Liberty Municipal",
+   "Sharpstown Park",
+   "Wildwood",
+   "Henry Homberg",
+   "Babe Zaharias",
+   "The National GCLA",
+   "Chambers County",
+   "Wildcat (Highlands + Lakes)",
+   "Memorial Park",
+   "Idylwild"
+  ]
+ },
+ "results": [
+  {
+   "course": "Babe Zaharias",
+   "city": "Port Arthur, TX",
+   "phone": "(409) 722-8286",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/19717/2254#/teetimes",
+   "total": 44,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Bayou Din",
+   "city": "Beaumont, TX",
+   "phone": "(409) 796-1327",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://bayoudingolf.teesnap.net/?date=2026-11-30&players=2",
+   "total": 70,
+   "hits": [
+    {
+     "label": "7:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "7:16 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "7:24 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "7:32 AM",
+     "sub": null,
+     "spots": 2,
+     "price": 35
+    },
+    {
+     "label": "7:56 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "8:04 AM",
+     "sub": null,
+     "spots": 2,
+     "price": 35
+    },
+    {
+     "label": "8:12 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "8:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "8:44 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "8:52 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:08 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:16 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:24 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:32 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    },
+    {
+     "label": "9:56 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 35
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Chambers County",
+   "city": "Anahuac, TX",
+   "phone": "(409) 267-8235",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/5265/search#date=Nov+30+2026&quantity=2",
+   "total": 66,
+   "hits": [
+    {
+     "label": "7:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "7:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "7:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "7:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "7:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "10:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Eagle Pointe",
+   "city": "Mont Belvieu, TX",
+   "phone": "(281) 385-6666",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://golfeaglepointe.com/book-a-tee-time",
+   "total": 51,
+   "hits": [
+    {
+     "label": "7:18 AM",
+     "sub": null,
+     "spots": 2,
+     "price": 53
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Gus Wortham",
+   "city": "Houston, TX",
+   "phone": "(713) 928-4260",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/19269/1369#/teetimes",
+   "total": 20,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Henry Homberg",
+   "city": "Beaumont, TX",
+   "phone": "(409) 842-3220",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://henry-homberg-municipal-golf-course.book.teeitup.com/teetimes?date=2026-11-30",
+   "total": 27,
+   "hits": [
+    {
+     "label": "7:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "7:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "7:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "8:00 AM",
+     "sub": null,
+     "spots": 3,
+     "price": 20
+    },
+    {
+     "label": "8:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "8:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "8:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "8:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "8:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "9:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "9:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "9:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "9:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "9:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "9:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    },
+    {
+     "label": "10:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 20
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Highland Pines",
+   "city": "Porter, TX",
+   "phone": "(346) 471-2900",
+   "date": "2026-11-30",
+   "status": "nudge",
+   "detail": "bot wall — tap to check",
+   "bookUrl": "https://highlandpines.ezlinksgolf.com/",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Idylwild",
+   "city": "Sour Lake, TX",
+   "phone": "(409) 753-2521",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/6087/search#date=Nov+30+2026&quantity=2",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Liberty Municipal",
+   "city": "Liberty, TX",
+   "phone": "(936) 336-3551",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.chronogolf.com/club/liberty-municipal-golf-course/teetimes?date=2026-11-30",
+   "total": 8,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Memorial Park",
+   "city": "Houston, TX",
+   "phone": "1-832-968-7486",
+   "date": "2026-11-30",
+   "status": "nudge",
+   "detail": "bot wall — tap to check",
+   "bookUrl": "https://fox.tenfore.golf/memorialpark",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Sam Rayburn (Rayburn Resort)",
+   "city": "Brookeland, TX",
+   "phone": "(409) 698-1014",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/17147/search#date=Nov+30+2026&quantity=2",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Sharpstown Park",
+   "city": "Houston, TX",
+   "phone": "(713) 988-2099",
+   "date": "2026-11-30",
+   "status": "nudge",
+   "detail": "bot wall — tap to check",
+   "bookUrl": "https://fox.tenfore.golf/sharpstownpark",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "The National GCLA",
+   "city": "Westlake, LA",
+   "phone": "(337) 433-2255",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/20857/5931#/teetimes",
+   "total": 38,
+   "hits": [
+    {
+     "label": "9:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 52.37
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Wildcat (Highlands + Lakes)",
+   "city": "Houston, TX",
+   "phone": "(713) 413-3400",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/11401/search#date=Nov+30+2026&quantity=2",
+   "total": 75,
+   "hits": [
+    {
+     "label": "7:00 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:10 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:20 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:30 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:40 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:50 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:00 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:10 AM",
+     "sub": "Highlands",
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:30 AM",
+     "sub": "Highlands",
+     "spots": 2,
+     "price": 79
+    },
+    {
+     "label": "8:50 AM",
+     "sub": "Highlands",
+     "spots": 2,
+     "price": 79
+    },
+    {
+     "label": "9:30 AM",
+     "sub": "Highlands",
+     "spots": 2,
+     "price": 79
+    },
+    {
+     "label": "9:50 AM",
+     "sub": "Highlands",
+     "spots": 2,
+     "price": 79
+    }
+   ],
+   "note": "Prepaid at booking, no refunds; canceling 24h+ ahead = 6-month raincheck only."
+  },
+  {
+   "course": "Wildwood",
+   "city": "Village Mills, TX",
+   "phone": "(409) 834-2940",
+   "date": "2026-11-30",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/17957/search#date=Nov+30+2026&quantity=2",
+   "total": 51,
+   "hits": [
+    {
+     "label": "7:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "7:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "7:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "8:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "8:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "8:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "8:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "8:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "8:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "9:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    },
+    {
+     "label": "9:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 40
+    }
+   ],
+   "note": null
+  }
+ ]
+}
