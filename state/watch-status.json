@@ -1,14 +1,8 @@
 {
  "w1129193719j6i": {
-  "lastRun": "2026-11-29 14:00",
+  "lastRun": "2026-11-29 14:02",
   "open": 0,
-  "checks": 4,
-  "trouble": []
- },
- "w1129195937sel": {
-  "lastRun": "2026-11-29 14:00",
-  "open": 20,
-  "checks": 1,
+  "checks": 5,
   "trouble": []
  }
 }
