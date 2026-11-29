@@ -68,6 +68,21 @@ export function parseClubCaddie(text, date) {
   return slots;
 }
 
+// Each row is one open player-spot at a tee time ("Date":"20261205","Time":"0720","Slots":1,"SlotsBooked":0). Count the rows per time.
+export function eagleSlots(rows, date) {
+  const ymd = date.replace(/-/g, ''); const byTime = new Map();
+  for (const r of rows || []) {
+    if (r.Date !== ymd || r.ReserveOnline === 0 || !/^\d{4}$/.test(r.Time || '')) continue;
+    const free = Math.max(0, (Number(r.Slots) || 0) - (Number(r.SlotsBooked) || 0)); if (!free) continue;
+    const min = +r.Time.slice(0, 2) * 60 + +r.Time.slice(2);
+    const o = byTime.get(min) || { date, min, spots: 0, minPlayers: 1, price: null, holes: 18 };
+    o.spots += free;
+    const p18 = Number(r.EighteenFee) + Number(r.CarriageEighteenFee || 0); if (p18 > 0) o.price = Math.round(p18 * 100) / 100;
+    byTime.set(min, o);
+  }
+  return [...byTime.values()].map((o) => ({ ...o, spots: Math.min(o.spots, 4) })).sort((a, b) => a.min - b.min);
+}
+
 export const adapters = {
   async golfnow(ctx, src, date, players) {
     const q = players > 4 ? 2 : Math.min(Math.max(players, 1), 4);
@@ -174,6 +189,14 @@ export const adapters = {
     const slots = parseClubCaddie(text, date);
     // With no times for the day the site shows a "Use Time & Day Filters" placeholder (seen for dates past its short booking window).
     return done(c, slots, src.book || url, slots.length ? '' : (text ? 'no times posted for this date yet' : ''));
+  },
+
+  // Eagle Club Systems (Silsbee / Champion Ranch): one request returns every open player-spot for the whole booking window.
+  async eagleclub(ctx, src, date) {
+    const c = await capture(ctx, src.url, { match: /OnlineAppointmentRetrieve/i, settleMs: 3000 });
+    const rows = c.raw.flatMap((r) => (r.body?.BG?.BoolSuccess !== false && Array.isArray(r.body?.LstAppointment)) ? r.body.LstAppointment : []);
+    if (c.status === 'inconclusive' && c.raw.some((r) => Array.isArray(r.body?.LstAppointment))) c.status = 'ok';
+    return done(c, eagleSlots(rows, date), src.book || src.url);
   },
 
   async ezlinks(ctx, src, date, players) {

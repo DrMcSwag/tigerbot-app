@@ -121,3 +121,12 @@ console.log('offline tests passed');
   assert.equal(rep[1].detail, 'robot check script');
   console.log('home report ok');
 }
+
+// Eagle Club Systems (Silsbee): one row per open player-spot
+{
+  const { eagleSlots } = await import('../src/adapters.mjs');
+  const row = (Date, Time, extra = {}) => ({ Date, Time, Slots: 1, SlotsBooked: 0, ReserveOnline: 1, EighteenFee: '27.71', CarriageEighteenFee: '15.25', ...extra });
+  const out = eagleSlots([row('20261205', '0720'), row('20261205', '0720'), row('20261205', '0720'), row('20261205', '0740', { SlotsBooked: 1 }), row('20261205', '1400'), row('20261206', '0800'), row('20261205', '0900', { ReserveOnline: 0 })], '2026-12-05');
+  assert.deepEqual(out.map((x) => [x.min, x.spots, x.price]), [[440, 3, 42.96], [840, 1, 42.96]]);
+  console.log('eagle club ok');
+}

@@ -362,15 +362,21 @@
     },
     {
       "id": "silsbee",
-      "name": "Silsbee Country Club",
-      "city": "Silsbee, TX",
+      "name": "Silsbee CC (Champion Ranch)",
+      "city": "Silsbee",
       "region": [
         "setx"
       ],
-      "phone": "409-385-4372",
-      "status": "manual",
-      "notes": "Access unclear; phone unconfirmed.",
-      "sources": []
+      "phone": "(409) 373-6016",
+      "status": "live",
+      "notes": "9-hole course on Eagle Club Systems; public times post 7 days ahead. Price shown is 18 holes with cart. If it ever stops reading, the booking link's dbname may have changed.",
+      "sources": [
+        {
+          "platform": "eagleclub",
+          "url": "https://player.eagleclubsystems.online/#/tee-slot?dbname=champion20260601"
+        }
+      ],
+      "windowDays": 7
     }
   ]
 }
