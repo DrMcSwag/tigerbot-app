@@ -17,7 +17,7 @@
     {
       "id": "w1129195937sel",
       "label": "Self-test repeat (Claude)",
-      "active": true,
+      "active": false,
       "owner": "selftest01",
       "courses": "gus-wortham,silsbee",
       "dates": "every:sat,sun",
