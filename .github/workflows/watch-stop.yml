@@ -1,0 +1,35 @@
+name: "3. Stop watches"
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "Which watches to stop"
+        type: choice
+        default: "All watches"
+        options:
+          - "All watches"
+          - "One watch (id below)"
+      id:
+        description: "Watch id (only for 'One watch')"
+        required: false
+        default: ""
+      owner:
+        description: "(filled in by the app) only stop this person's watches"
+        required: false
+        default: ""
+permissions: { contents: write }
+concurrency: { group: watch-edit, cancel-in-progress: false }
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stop
+        env: { W: "${{ inputs.which }}", ID: "${{ inputs.id }}", OWNER: "${{ inputs.owner }}" }
+        run: |
+          jq '.watches |= map(if (env.OWNER == "" or .owner == env.OWNER) and (env.W == "All watches" or .id == env.ID) then .active = false else . end)' watches.json > w.tmp && mv w.tmp watches.json
+          git config user.name tigerbot; git config user.email tigerbot@users.noreply.github.com
+          git add watches.json
+          if ! git diff --cached --quiet; then git commit -qm "stop watches"; for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q && break; sleep $((i * 4)); done; fi
+          echo "### Stopped: $W" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.watches[] | "- \(.label // .id): \(if .active then "ACTIVE" else "stopped" end)"' watches.json >> "$GITHUB_STEP_SUMMARY"

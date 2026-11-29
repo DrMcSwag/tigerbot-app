@@ -1,0 +1,19 @@
+name: "0. One-time setup (alert lock)"
+# Run once after adding the TIGERBOT_KEY secret (Settings > Secrets and variables > Actions).
+# Publishes the matching public key so the app can lock each person's alert details.
+on:
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish public key
+        env: { TIGERBOT_KEY: "${{ secrets.TIGERBOT_KEY }}" }
+        run: |
+          node src/secret.mjs pubkey > pubkey.json
+          git config user.name tigerbot; git config user.email tigerbot@users.noreply.github.com
+          git add pubkey.json
+          if ! git diff --cached --quiet; then git commit -qm "alert lock: public key"; for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q && break; sleep $((i * 4)); done; fi
+          echo "### Alert lock is set up." >> "$GITHUB_STEP_SUMMARY"

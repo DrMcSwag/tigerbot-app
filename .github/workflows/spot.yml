@@ -1,0 +1,221 @@
+name: "1. Spot check (run once)"
+run-name: "Spot ${{ inputs.rid }} · ${{ inputs.course }} · ${{ inputs.date_from }} ${{ inputs.date_to }} · ${{ inputs.earliest }}-${{ inputs.latest }} · ${{ inputs.players }}p"
+
+on:
+  workflow_dispatch:
+    inputs:
+      course:
+        description: "Course"
+        type: choice
+        default: "ALL courses"
+        options:
+          - "ALL courses"
+          - "Houston area"
+          - "SE Texas / Beaumont area"
+          - "Custom list (more courses box)"
+          - "Highland Pines"
+          - "Eagle Pointe"
+          - "Gus Wortham"
+          - "Sam Rayburn (Rayburn Resort)"
+          - "Bayou Din"
+          - "Liberty Municipal"
+          - "Sharpstown Park"
+          - "Wildwood"
+          - "Henry Homberg"
+          - "Brentwood"
+          - "Babe Zaharias"
+          - "The National GCLA"
+          - "Chambers County"
+          - "Wildcat (Highlands + Lakes)"
+          - "Memorial Park"
+          - "Idylwild"
+      more_courses:
+        description: "Add more courses (optional, comma list, e.g. idylwild, wildwood)"
+        required: false
+        default: ""
+      date_from:
+        description: "First date (YYYY-MM-DD)"
+        required: true
+      date_to:
+        description: "Last date (YYYY-MM-DD) — leave blank for one day"
+        required: false
+        default: ""
+      earliest:
+        description: "Earliest tee time"
+        type: choice
+        default: "07:00"
+        options:
+          - "05:00"
+          - "05:30"
+          - "06:00"
+          - "06:30"
+          - "07:00"
+          - "07:30"
+          - "08:00"
+          - "08:30"
+          - "09:00"
+          - "09:30"
+          - "10:00"
+          - "10:30"
+          - "11:00"
+          - "11:30"
+          - "12:00"
+          - "12:30"
+          - "13:00"
+          - "13:30"
+          - "14:00"
+          - "14:30"
+          - "15:00"
+          - "15:30"
+          - "16:00"
+          - "16:30"
+          - "17:00"
+          - "17:30"
+          - "18:00"
+          - "18:30"
+          - "19:00"
+          - "19:30"
+      latest:
+        description: "Latest tee time"
+        type: choice
+        default: "10:00"
+        options:
+          - "05:00"
+          - "05:30"
+          - "06:00"
+          - "06:30"
+          - "07:00"
+          - "07:30"
+          - "08:00"
+          - "08:30"
+          - "09:00"
+          - "09:30"
+          - "10:00"
+          - "10:30"
+          - "11:00"
+          - "11:30"
+          - "12:00"
+          - "12:30"
+          - "13:00"
+          - "13:30"
+          - "14:00"
+          - "14:30"
+          - "15:00"
+          - "15:30"
+          - "16:00"
+          - "16:30"
+          - "17:00"
+          - "17:30"
+          - "18:00"
+          - "18:30"
+          - "19:00"
+          - "19:30"
+      players:
+        description: "Players"
+        type: choice
+        default: "2"
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+          - "6"
+          - "7"
+          - "8"
+      alert_to:
+        description: "(filled in by the app) locked alert details"
+        required: false
+        default: ""
+      push_alert:
+        description: "Send results to my phone"
+        type: boolean
+        default: true
+      rid:
+        description: "(filled in by the app) request id"
+        required: false
+        default: ""
+      debug:
+        description: "Save raw data (troubleshooting)"
+        type: boolean
+        default: false
+
+permissions: { contents: write }
+
+jobs:
+  spot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve choices
+        id: q
+        env:
+          C: ${{ inputs.course }}
+          MORE: ${{ inputs.more_courses }}
+          D1: ${{ inputs.date_from }}
+          D2: ${{ inputs.date_to }}
+          TO: ${{ inputs.alert_to }}
+        run: |
+          ok() { printf '%s' "$2" | grep -Eq "$1" || { echo "::error::Bad value for $3"; exit 1; }; }
+          ok '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' "$D1" "first date"
+          [ -z "$D2" ] || ok '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' "$D2" "last date"
+          ok '^[A-Za-z0-9 ,&()+_-]{0,400}$' "$MORE" "more courses"
+          [ -z "$TO" ] || ok '^v1\.[A-Za-z0-9_-]{100,1200}$' "$TO" "alert details"
+          case "$C" in
+            "ALL courses") cs="all";;
+            "Houston area") cs="houston";;
+            "SE Texas / Beaumont area") cs="setx";;
+            "Custom list (more courses box)") cs="";;
+            *) cs="$C";;
+          esac
+          [ -n "$MORE" ] && cs="${cs:+$cs,}$MORE"
+          [ -n "$cs" ] || { echo "::error::No courses chosen"; exit 1; }
+          if [ -n "$D2" ] && [ "$D2" != "$D1" ]; then ds="$D1..$D2"; else ds="$D1"; fi
+          { echo "courses=$cs"; echo "dates=$ds"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Cache browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Check tee sheets
+        env:
+          TIGERBOT_KEY: ${{ secrets.TIGERBOT_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+          SMS_TO: ${{ secrets.SMS_TO }}
+          TIGERBOT_DEBUG_TEXT: ${{ inputs.debug && '1' || '' }}
+          CS: ${{ steps.q.outputs.courses }}
+          DS: ${{ steps.q.outputs.dates }}
+          E: ${{ inputs.earliest }}
+          L: ${{ inputs.latest }}
+          P: ${{ inputs.players }}
+          TO: ${{ inputs.alert_to }}
+          PUSH: ${{ inputs.push_alert && '--email' || '' }}
+          DBG: ${{ inputs.debug && '--debug' || '' }}
+        run: |
+          node src/run.mjs --courses "$CS" --dates "$DS" --start "$E" --end "$L" --players "$P" $PUSH $DBG ${TO:+--to "$TO"}
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save results for the app
+        if: always()
+        env:
+          RID: ${{ inputs.rid }}
+        run: |
+          [ -f out/last-spot.json ] || exit 0
+          printf '%s' "$RID" | grep -Eq '^[a-z0-9]{6,16}$' || RID=manual
+          cp out/last-spot.json "state/spot/$RID.json"
+          node src/prune.mjs || true
+          git config user.name tigerbot; git config user.email tigerbot@users.noreply.github.com
+          git add -A state/spot
+          git diff --cached --quiet && exit 0
+          git commit -qm "spot results $(TZ=America/Chicago date '+%m/%d %H:%M')"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q && break; sleep $((i * 4)); done
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.debug
+        with: { name: spot-debug, path: out/, retention-days: 3 }

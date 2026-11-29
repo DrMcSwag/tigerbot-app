@@ -1,0 +1,79 @@
+name: "4. (automatic) Watch checker"
+
+# Rechecks every live watch on a steady 15-minute beat.
+# GitHub's own timer is unreliable (it can skip hours), so one run keeps going: check, wait, check again,
+# and hands off to a fresh run before the 6-hour job limit. The timer below is only a safety net.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      debug: { description: "Save raw data + screenshots", type: boolean, default: false }
+
+concurrency: { group: watch-loop, cancel-in-progress: false }
+permissions: { contents: write, actions: write }
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - name: Any live watches?
+        id: gate
+        run: echo "n=$(node src/active.mjs)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.n != '0'
+        with: { node-version: 22, cache: npm }
+      - if: steps.gate.outputs.n != '0'
+        run: npm ci
+      - if: steps.gate.outputs.n != '0'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ hashFiles('package-lock.json') }}
+      - if: steps.gate.outputs.n != '0'
+        run: npx playwright install --with-deps chromium
+      - name: Check, wait, repeat
+        if: steps.gate.outputs.n != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+          SMS_TO: ${{ secrets.SMS_TO }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TIGERBOT_KEY: ${{ secrets.TIGERBOT_KEY }}
+          DEBUG: ${{ inputs.debug && '--debug' || '' }}
+          EVERY_MIN: ${{ vars.CHECK_EVERY_MIN || '15' }}
+        run: |
+          git config user.name "tigerbot"; git config user.email "tigerbot@users.noreply.github.com"
+          # Free minutes are unlimited only for public repos. A private repo checks once per run and relies on the timer.
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private 2>/dev/null || echo true)
+          [ "${{ vars.KEEP_CHECKING }}" = "yes" ] && private=false
+          stop_at=$((SECONDS + 320 * 60)); every=$((EVERY_MIN * 60))
+          while :; do
+            t0=$SECONDS
+            git pull -q --rebase origin main || true
+            [ "$(node src/active.mjs)" = "0" ] && { echo "No live watches left."; break; }
+            node src/run.mjs --watch $DEBUG || echo "::warning::this round failed; will try again"
+            git add state/
+            if ! git diff --cached --quiet; then
+              git commit -qm "watch state $(TZ=America/Chicago date '+%m/%d %H:%M')"
+              for i in 1 2 3; do git pull -q --rebase origin main && git push -q && break; sleep 5; done
+            fi
+            [ "$private" != "false" ] && { echo "Private repo: single check per run."; break; }
+            if [ $((SECONDS + every)) -ge $stop_at ]; then
+              echo "Handing off to a fresh run."; gh workflow run watch.yml -R "$GITHUB_REPOSITORY" || true; break
+            fi
+            # Wait for the next beat, but wake early if a watch is added or stopped.
+            mine=$(git rev-parse HEAD:watches.json)
+            while [ $((SECONDS - t0)) -lt $every ]; do
+              sleep 45
+              git fetch -q origin main || continue
+              [ "$(git rev-parse origin/main:watches.json)" != "$mine" ] && { echo "Watch list changed."; break; }
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.n != '0' && inputs.debug
+        with: { name: watch-debug, path: out/, retention-days: 3 }

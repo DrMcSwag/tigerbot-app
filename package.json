@@ -1,0 +1,16 @@
+{
+  "name": "tigerbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tee-time finder for Houston / SE Texas golf courses. Spot checks and 15-minute watches. Never books or pays.",
+  "scripts": {
+    "spot": "node src/run.mjs",
+    "watch": "node src/run.mjs --watch",
+    "test": "node test/offline.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16",
+    "playwright": "^1.48.2"
+  }
+}

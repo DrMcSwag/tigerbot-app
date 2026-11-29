@@ -1,0 +1,375 @@
+{
+  "_readme": "TigerBot course list. Edit this file to add/fix courses; the engine never changes. status: live | conditional | manual | excluded. Each source is tried in order until one returns inventory.",
+  "courses": [
+    {
+      "id": "highland-pines",
+      "name": "Highland Pines",
+      "city": "Porter, TX",
+      "region": [
+        "houston",
+        "setx"
+      ],
+      "phone": "(346) 471-2900",
+      "status": "conditional",
+      "notes": "Books on EZLinks, 5-day window, opens ~6 AM CT. The site runs a robot check that stops automated readers, even in a home browser. TigerBot does not work around it; watches send tap-to-check nudges at high-odds moments.",
+      "sources": [
+        {
+          "platform": "ezlinks",
+          "base": "https://highlandpines.ezlinksgolf.com",
+          "book": "https://highlandpines.ezlinksgolf.com/"
+        }
+      ],
+      "assist": "nudge",
+      "windowDays": 5,
+      "opensAt": "06:00"
+    },
+    {
+      "id": "eagle-pointe",
+      "name": "Eagle Pointe",
+      "city": "Mont Belvieu, TX",
+      "region": [
+        "houston",
+        "setx"
+      ],
+      "phone": "(281) 385-6666",
+      "status": "live",
+      "notes": "Books on ClubCaddie (Championship course). Times post only about 4 days ahead.",
+      "sources": [
+        {
+          "platform": "clubcaddie",
+          "url": "https://apimanager-cc37.clubcaddie.com/webapi/view/dcgdabab",
+          "book": "https://golfeaglepointe.com/book-a-tee-time"
+        }
+      ]
+    },
+    {
+      "id": "gus-wortham",
+      "name": "Gus Wortham",
+      "city": "Houston, TX",
+      "region": [
+        "houston"
+      ],
+      "phone": "(713) 928-4260",
+      "status": "live",
+      "notes": "Regular sheet opens 7 days out and mornings are usually gone. Priority Reservations open 8-10 days out at midnight for an extra $20/player; TigerBot shows those tagged \"priority booking\".",
+      "sources": [
+        {
+          "platform": "foreup",
+          "courseId": 19269,
+          "scheduleId": 1369,
+          "book": "https://foreupsoftware.com/index.php/booking/19269/1369#/teetimes"
+        }
+      ]
+    },
+    {
+      "id": "sam-rayburn",
+      "name": "Sam Rayburn (Rayburn Resort)",
+      "city": "Brookeland, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 698-1014",
+      "status": "live",
+      "sources": [
+        {
+          "platform": "golfnow",
+          "facility": 17147
+        }
+      ]
+    },
+    {
+      "id": "bayou-din",
+      "name": "Bayou Din",
+      "city": "Beaumont, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 796-1327",
+      "status": "live",
+      "notes": "Check maintenance banner.",
+      "sources": [
+        {
+          "platform": "teesnap",
+          "base": "https://bayoudingolf.teesnap.net",
+          "courseId": 1617
+        }
+      ]
+    },
+    {
+      "id": "liberty",
+      "name": "Liberty Municipal",
+      "city": "Liberty, TX",
+      "region": [
+        "houston",
+        "setx"
+      ],
+      "phone": "(936) 336-3551",
+      "status": "live",
+      "notes": "9-hole course (18 also bookable).",
+      "sources": [
+        {
+          "platform": "chronogolf",
+          "url": "https://www.chronogolf.com/club/liberty-municipal-golf-course"
+        },
+        {
+          "platform": "golfnow",
+          "facility": 10071
+        }
+      ]
+    },
+    {
+      "id": "sharpstown",
+      "name": "Sharpstown Park",
+      "city": "Houston, TX",
+      "region": [
+        "houston"
+      ],
+      "phone": "(713) 988-2099",
+      "status": "conditional",
+      "notes": "Tee sheet is hidden from cloud servers; readable from a home browser. Never bypass a login or robot check.",
+      "sources": [
+        {
+          "platform": "tenfore",
+          "url": "https://fox.tenfore.golf/sharpstownpark",
+          "courseId": 16555
+        }
+      ],
+      "assist": "nudge"
+    },
+    {
+      "id": "wildwood",
+      "name": "Wildwood",
+      "city": "Village Mills, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 834-2940",
+      "status": "live",
+      "sources": [
+        {
+          "platform": "golfnow",
+          "facility": 17957
+        },
+        {
+          "platform": "cps",
+          "base": "https://secure.east.prophetservices.com/WildwoodV3",
+          "book": "https://secure.east.prophetservices.com/WildwoodV3"
+        }
+      ]
+    },
+    {
+      "id": "henry-homberg",
+      "name": "Henry Homberg",
+      "city": "Beaumont, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 842-3220",
+      "status": "live",
+      "notes": "Weekend sheet often posts ~Thursday.",
+      "sources": [
+        {
+          "platform": "teeitup",
+          "url": "https://henry-homberg-municipal-golf-course.book.teeitup.com/teetimes"
+        },
+        {
+          "platform": "golfnow",
+          "facility": 10001
+        }
+      ]
+    },
+    {
+      "id": "brentwood",
+      "name": "Brentwood",
+      "city": "Beaumont, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 840-9440",
+      "status": "excluded",
+      "notes": "Dropped ~10/1/2026 (poor conditions). Only when named.",
+      "sources": [
+        {
+          "platform": "foreup",
+          "courseId": 21588,
+          "scheduleId": 8308,
+          "book": "https://foreupsoftware.com/index.php/booking/21588/8308#/teetimes"
+        },
+        {
+          "platform": "golfnow",
+          "facility": 11248
+        }
+      ]
+    },
+    {
+      "id": "babe-zaharias",
+      "name": "Babe Zaharias",
+      "city": "Port Arthur, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 722-8286",
+      "status": "live",
+      "notes": "Online booking groups of 3-4 only; pairs must call.",
+      "minOnlinePlayers": 3,
+      "sources": [
+        {
+          "platform": "foreup",
+          "courseId": 19717,
+          "scheduleId": 2254,
+          "book": "https://foreupsoftware.com/index.php/booking/19717/2254#/teetimes"
+        }
+      ]
+    },
+    {
+      "id": "the-national",
+      "name": "The National GCLA",
+      "city": "Westlake, LA",
+      "region": [
+        "setx"
+      ],
+      "phone": "(337) 433-2255",
+      "status": "live",
+      "notes": "Often card required to hold.",
+      "sources": [
+        {
+          "platform": "foreup",
+          "courseId": 20857,
+          "scheduleId": 5931,
+          "book": "https://foreupsoftware.com/index.php/booking/20857/5931#/teetimes"
+        },
+        {
+          "platform": "golfnow",
+          "facility": 6092
+        }
+      ]
+    },
+    {
+      "id": "chambers-county",
+      "name": "Chambers County",
+      "city": "Anahuac, TX",
+      "region": [
+        "houston",
+        "setx"
+      ],
+      "phone": "(409) 267-8235",
+      "status": "live",
+      "sources": [
+        {
+          "platform": "golfnow",
+          "facility": 5265
+        }
+      ]
+    },
+    {
+      "id": "wildcat",
+      "name": "Wildcat (Highlands + Lakes)",
+      "city": "Houston, TX",
+      "region": [
+        "houston"
+      ],
+      "phone": "(713) 413-3400",
+      "status": "live",
+      "notes": "Prepaid at booking, no refunds; canceling 24h+ ahead = 6-month raincheck only.",
+      "alwaysNote": true,
+      "sources": [
+        {
+          "platform": "teeitup",
+          "url": "https://wildcat-golf-club-v3.book.teeitup.com/teetimes",
+          "courseParam": "11401,632",
+          "holes": "18",
+          "subNames": {
+            "11401": "Highlands",
+            "632": "Lakes"
+          }
+        },
+        {
+          "platform": "golfnow",
+          "facilities": [
+            {
+              "id": 11401,
+              "sub": "Highlands"
+            },
+            {
+              "id": 632,
+              "sub": "Lakes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "memorial-park",
+      "name": "Memorial Park",
+      "city": "Houston, TX",
+      "region": [
+        "houston"
+      ],
+      "phone": "1-832-968-7486",
+      "status": "conditional",
+      "notes": "Bookable 14 days out (surcharge). Hidden from cloud servers; readable from a home browser. Cloud watches send tap-to-check nudges.",
+      "sources": [
+        {
+          "platform": "tenfore",
+          "url": "https://fox.tenfore.golf/memorialpark",
+          "courseId": 16554
+        }
+      ],
+      "assist": "nudge",
+      "windowDays": 14
+    },
+    {
+      "id": "idylwild",
+      "name": "Idylwild",
+      "city": "Sour Lake, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "(409) 753-2521",
+      "status": "live",
+      "notes": "Open Tue-Sun. GolfNow Hot Deals are prepaid; cancel 24h+ = GolfNow credit only.",
+      "sources": [
+        {
+          "platform": "golfnow",
+          "facility": 6087
+        }
+      ]
+    },
+    {
+      "id": "hermann-park",
+      "name": "Hermann Park",
+      "city": "Houston, TX",
+      "region": [
+        "houston"
+      ],
+      "phone": "(713) 526-0077",
+      "status": "manual",
+      "notes": "Phone booking.",
+      "sources": []
+    },
+    {
+      "id": "melrose",
+      "name": "Melrose Park",
+      "city": "Houston, TX",
+      "region": [
+        "houston"
+      ],
+      "phone": "832-690-6192",
+      "status": "manual",
+      "notes": "Walk-up only, par-3.",
+      "sources": []
+    },
+    {
+      "id": "silsbee",
+      "name": "Silsbee Country Club",
+      "city": "Silsbee, TX",
+      "region": [
+        "setx"
+      ],
+      "phone": "409-385-4372",
+      "status": "manual",
+      "notes": "Access unclear; phone unconfirmed.",
+      "sources": []
+    }
+  ]
+}
