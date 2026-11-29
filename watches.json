@@ -2,19 +2,6 @@
   "_readme": "Watches. Added and stopped by the Start/Stop workflows (the app runs those for you). 'until' is Central time.",
   "watches": [
     {
-      "id": "w1129193654j6i",
-      "label": "Eagle Pointe, Gus Wortham · Sat 12/5–Sun 12/6 · 8:00 AM–10:00 AM · 4p",
-      "active": false,
-      "owner": "j6ide7xi3t",
-      "courses": "eagle-pointe,gus-wortham",
-      "dates": "2026-12-05..2026-12-06",
-      "start": "08:00",
-      "end": "10:00",
-      "players": 4,
-      "until": "2026-12-06 10:00",
-      "to": "v1.BI1yPWlgGG4wCnhCas0ABjktF_paJ1D_uGRH8SCQuMSeRt7iSHn2A0EcsXJpFOUwnbsmnP5Z7u_6GKtZXIWMsydxM7xK2A01lEdNiF2HZT9ONoEsEj_OM5BGq9B3EgqYSpigWazY3mepoBSScab5u20waTT23RpMIJUGN6yh"
-    },
-    {
       "id": "w1129193719j6i",
       "label": "Eagle Pointe, Gus Wortham · Sat 12/5–Sun 12/6 · 8:00 AM–10:00 AM · 4p",
       "active": true,
@@ -26,6 +13,18 @@
       "players": 4,
       "until": "2026-12-03 18:00",
       "to": "v1.BKtlS8AsKtoJgNt56iDEx-rC3Ki2mxsXBE7eUr4ZfM2mae7hT6dKLpbge75YAPCDbJOMvF9Z5wVdpFMzGnPdzxPeF-GSCcxybYBHL0UJRkzG3YRnelrE26Ebag0O49GXLh-vrxqREaLQYJ1DNK3iRQP3GXOqOszjcfGhJFzl"
+    },
+    {
+      "id": "w1129195937sel",
+      "label": "Self-test repeat (Claude)",
+      "active": true,
+      "owner": "selftest01",
+      "courses": "gus-wortham,silsbee",
+      "dates": "every:sat,sun",
+      "start": "07:00",
+      "end": "10:00",
+      "players": 4,
+      "until": "2026-11-30 12:00"
     }
   ]
 }
