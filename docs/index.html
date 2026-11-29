@@ -373,7 +373,7 @@ async function spot(inputs) {
 
 function renderResults(last) {
   const hits = last.results.filter((r) => r.hits.length), rest = last.results.filter((r) => !r.hits.length);
-  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">bot wall · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
+  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">bot wall · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
   const seen = new Set();
   return `<div class="mut" style="margin:8px 0">Checked ${esc(last.checkedAt)} CT</div>` +
     hits.map((r) => `<div class="hit"><b>${esc(r.course)}</b> · ${nice(r.date)}<br>${r.hits.slice(0, 10).map((h) => `${esc(h.label)}${h.sub ? ' (' + esc(h.sub) + ')' : ''}${h.spots != null ? ` · ${esc(h.spots)} open` : ''}${h.price ? ` · $${Math.round(h.price)}` : ''}${h.rate ? ` · <span class="mut">${esc(h.rate)}</span>` : ''}`).join('<br>')}${r.hits.length > 10 ? `<br><span class="mut">+${r.hits.length - 10} more</span>` : ''}${r.note ? `<div class="mut">⚠️ ${esc(r.note)}</div>` : ''}<br><a class="book" href="${esc(r.bookUrl)}" target="_blank" rel="noopener">Book ↗</a> <span class="mut">${esc(r.phone)}</span></div>`).join('') +

@@ -126,6 +126,8 @@ export async function hunt({ courses, dates, start, end, players, debug }) {
       let r = await once(c, d);
       if (r.status === 'inconclusive' || r.status === 'error') { console.log(`${c.name} ${d}: ${r.status} (${r.detail || ''}) — trying once more`); r = await once(c, d); }
       const hits = r.status === 'ok' ? qualify(c, r.slots, { start, end, players }) : [];
+      // Some courses only take bigger groups online; say so instead of "none in window".
+      if (r.status === 'ok' && c.minOnlinePlayers && players < c.minOnlinePlayers) { r.status = 'call'; r.detail = `online booking is for ${c.minOnlinePlayers}+ players — call for ${players}`; }
       results.push({ course: c, date: d, status: r.status, platform: r.platform, detail: r.detail, bookUrl: r.bookUrl, total: r.slots.length, hits });
       console.log(`${c.name} ${d}: ${r.status} via ${r.platform || '-'} — ${r.slots.length} slots, ${hits.length} in window ${r.detail ? '(' + r.detail + ')' : ''}`);
     }
@@ -158,7 +160,7 @@ export function report(results, q, title) {
   L.push('## Nothing in window / could not check', '', '| Course | Result | Phone |', '|---|---|---|');
   for (const [name, rs] of rest) {
     const c = rs[0].course;
-    const st = [...new Set(rs.map((r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'manual' ? 'call / walk-up' : r.status === 'nudge' ? `bot wall — [check it yourself](${r.bookUrl}); watches send timed nudges` : r.status === 'blocked' ? 'login/captcha wall — call' : `couldn't check (${r.detail || r.status})`))].join('; ');
+    const st = [...new Set(rs.map((r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'manual' ? 'call / walk-up' : r.status === 'call' ? r.detail : r.status === 'nudge' ? `bot wall — [check it yourself](${r.bookUrl}); watches send timed nudges` : r.status === 'blocked' ? 'login/captcha wall — call' : `couldn't check (${r.detail || r.status})`))].join('; ');
     L.push(`| ${name} | ${st} | ${c.phone} |`);
   }
   return L.join('\n');
@@ -222,7 +224,7 @@ async function runWatches(debug) {
     const unread = results.filter((r) => r.status !== 'ok').map((r) => `${r.course.id}|${r.date}|`);
     const carry = [...seen].filter((k) => k.startsWith('nudge|') || unread.some((p) => k.startsWith(p)));
     fs.writeFileSync(sf, JSON.stringify([...new Set([...carry, ...current])], null, 1));
-    const bad = results.filter((r) => !['ok', 'manual', 'nudge'].includes(r.status)).map((r) => r.course.name);
+    const bad = results.filter((r) => !['ok', 'manual', 'nudge', 'call'].includes(r.status)).map((r) => r.course.name);
     status[w.id] = { lastRun: now, open: current.length, checks: (status[w.id]?.checks || 0) + 1, trouble: [...new Set(bad)] };
     if (fresh.length) {
       const lines = fresh.map(({ r, h }) => `${r.course.name} ${dow(r.date)} ${r.date.slice(5)} ${h.label}${h.sub ? ' ' + h.sub : ''}${h.price ? ' ' + money(h.price) : ''}\n${r.bookUrl}${r.course.alwaysNote ? '\n' + r.course.notes : ''}`);
