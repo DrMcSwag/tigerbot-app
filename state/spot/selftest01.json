@@ -1,0 +1,439 @@
+{
+ "checkedAt": "2026-11-29 06:29",
+ "checkedAtMs": 1795955385544,
+ "runId": "46262487982",
+ "query": {
+  "dates": [
+   "2026-12-03"
+  ],
+  "start": "07:00",
+  "end": "10:00",
+  "players": 2,
+  "courses": [
+   "Gus Wortham",
+   "Chambers County",
+   "Eagle Pointe",
+   "Wildcat (Highlands + Lakes)",
+   "Memorial Park"
+  ]
+ },
+ "results": [
+  {
+   "course": "Chambers County",
+   "city": "Anahuac, TX",
+   "phone": "(409) 267-8235",
+   "date": "2026-12-03",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/5265/search#date=Dec+03+2026&quantity=2",
+   "total": 62,
+   "hits": [
+    {
+     "label": "7:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "7:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "8:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "9:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    },
+    {
+     "label": "10:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 27.37
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Eagle Pointe",
+   "city": "Mont Belvieu, TX",
+   "phone": "(281) 385-6666",
+   "date": "2026-12-03",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://golfeaglepointe.com/book-a-tee-time",
+   "total": 74,
+   "hits": [
+    {
+     "label": "7:09 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "7:18 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "7:27 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "7:36 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "7:45 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "7:54 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "8:03 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "8:12 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "8:21 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "8:39 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "8:48 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "8:57 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "9:15 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "9:33 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "9:42 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "9:51 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    },
+    {
+     "label": "10:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 53
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Gus Wortham",
+   "city": "Houston, TX",
+   "phone": "(713) 928-4260",
+   "date": "2026-12-03",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/19269/1369#/teetimes",
+   "total": 21,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Memorial Park",
+   "city": "Houston, TX",
+   "phone": "1-832-968-7486",
+   "date": "2026-12-03",
+   "status": "nudge",
+   "detail": "bot wall — tap to check",
+   "bookUrl": "https://fox.tenfore.golf/memorialpark",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Wildcat (Highlands + Lakes)",
+   "city": "Houston, TX",
+   "phone": "(713) 413-3400",
+   "date": "2026-12-03",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://wildcat-golf-club-v3.book.teeitup.com/teetimes?date=2026-12-03&course=11401,632&holes=18",
+   "total": 99,
+   "hits": [
+    {
+     "label": "7:05 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:15 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:25 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:30 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:35 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:45 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "7:55 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:05 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:15 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:25 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:40 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:45 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:50 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "8:55 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:05 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 500
+    },
+    {
+     "label": "9:10 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:15 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:20 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:25 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:35 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 79
+    },
+    {
+     "label": "9:55 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 500
+    },
+    {
+     "label": "10:00 AM",
+     "sub": null,
+     "spots": 4,
+     "price": 500
+    }
+   ],
+   "note": "Prepaid at booking, no refunds; canceling 24h+ ahead = 6-month raincheck only."
+  }
+ ]
+}
