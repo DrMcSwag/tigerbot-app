@@ -142,11 +142,13 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
     <h2>2 · Get alerts on this phone</h2>
     <ol class="mut">
       <li>Install the free <b>ntfy</b> app (App Store / Google Play).</li>
-      <li>Tap <b>Subscribe to topic</b> and enter your channel below (or tap the button).</li>
+      <li>Tap <b>Copy channel</b> below.</li>
+      <li>Open the <b>ntfy app</b>, tap <b>+</b>, paste, and tap <b>Subscribe</b>.</li>
+      <li>Come back here and tap <b>Send test</b>.</li>
     </ol>
     <label class="f" for="topic">My alert channel</label>
     <input type="text" id="topic" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <div style="display:flex;gap:8px;margin-top:8px"><button class="ghost" id="copyTopic">Copy</button><a class="ghost" id="openNtfy" style="text-decoration:none" target="_blank" rel="noopener">Open in ntfy ↗</a><button class="ghost" id="testAlert">Send test</button></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="ghost" id="copyTopic">Copy channel</button><button class="ghost" id="testAlert">Send test</button></div>
     <label class="f" for="email">Also email me (optional)</label>
     <input type="text" id="email" placeholder="you@example.com" autocapitalize="off" autocorrect="off" inputmode="email">
     <div class="hint">Channel and email are locked before they leave this device. Only TigerBot can read them.</div>
@@ -398,12 +400,11 @@ $('#watches').onclick = async (e) => { const id = e.target.dataset.stop; if (!id
 /* ---------- setup ---------- */
 function syncSetup() {
   $('#tok').value = cfg().tok; $('#topic').value = cfg().topic; $('#email').value = cfg().email;
-  $('#openNtfy').href = `https://ntfy.sh/${encodeURIComponent(cfg().topic)}`;
 }
 syncSetup();
 $('#topic').onchange = () => { const v = $('#topic').value.trim().replace(/[^A-Za-z0-9_-]/g, ''); if (v.length >= 8) { store.set('topic', v); store.set('topicCustom', '1'); } else toast('Channel needs 8+ letters or numbers.'); syncSetup(); };
 $('#email').onchange = () => { store.set('email', $('#email').value.trim()); };
-$('#copyTopic').onclick = async () => { try { await navigator.clipboard.writeText(cfg().topic); toast('Channel copied.'); } catch { toast(cfg().topic, 8000); } };
+$('#copyTopic').onclick = async () => { try { await navigator.clipboard.writeText(cfg().topic); toast('Copied. Now open the ntfy app, tap +, and paste.', 5000); } catch { toast(cfg().topic, 8000); } };
 $('#testAlert').onclick = async () => {
   try { const r = await fetch(`https://ntfy.sh/${encodeURIComponent(cfg().topic)}`, { method: 'POST', headers: { Title: 'TigerBot test', Tags: 'golf' }, body: 'Alerts are working on this phone.' }); toast(r.ok ? 'Test sent. It should pop up in a few seconds.' : 'Could not send the test.'); }
   catch { toast('Could not send the test.'); }
