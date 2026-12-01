@@ -17,7 +17,7 @@
     {
       "id": "w1201114001sel",
       "label": "Helper self-test (Claude)",
-      "active": true,
+      "active": false,
       "owner": "selftest01",
       "courses": "memorial-park,sharpstown,highland-pines",
       "dates": "2026-12-03..2026-12-04",
