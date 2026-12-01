@@ -15,16 +15,16 @@
       "to": "v1.BKtlS8AsKtoJgNt56iDEx-rC3Ki2mxsXBE7eUr4ZfM2mae7hT6dKLpbge75YAPCDbJOMvF9Z5wVdpFMzGnPdzxPeF-GSCcxybYBHL0UJRkzG3YRnelrE26Ebag0O49GXLh-vrxqREaLQYJ1DNK3iRQP3GXOqOszjcfGhJFzl"
     },
     {
-      "id": "w1129195937sel",
-      "label": "Self-test repeat (Claude)",
-      "active": false,
+      "id": "w1201114001sel",
+      "label": "Helper self-test (Claude)",
+      "active": true,
       "owner": "selftest01",
-      "courses": "gus-wortham,silsbee",
-      "dates": "every:sat,sun",
+      "courses": "memorial-park,sharpstown,highland-pines",
+      "dates": "2026-12-03..2026-12-04",
       "start": "07:00",
-      "end": "10:00",
-      "players": 4,
-      "until": "2026-11-30 12:00"
+      "end": "17:00",
+      "players": 2,
+      "until": "2026-12-01 09:00"
     }
   ]
 }
