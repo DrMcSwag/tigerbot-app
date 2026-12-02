@@ -1,13 +1,13 @@
 {
- "at": "2026-12-02 06:31",
- "atMs": 1796214675620,
- "helper": "1.2.3",
+ "at": "2026-12-02 06:38",
+ "atMs": 1796215108242,
+ "helper": "1.2.4",
  "courses": {
   "highland-pines": {
-   "status": "error",
-   "detail": "page showed 2026-12-02 (date pick: no-picker)",
-   "at": "2026-12-02 06:31",
-   "atMs": 1796214675620,
+   "status": "ok",
+   "detail": "",
+   "at": "2026-12-02 06:38",
+   "atMs": 1796215108242,
    "dates": [
     "2026-12-06"
    ]
