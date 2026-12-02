@@ -1,12 +1,29 @@
 {
- "at": "2026-11-29 08:47",
- "atMs": 1795963639660,
+ "at": "2026-12-01 19:09",
+ "atMs": 1796173781284,
  "courses": {
-  "memorial-park": {
-   "status": "error",
-   "detail": "engine self-test by Claude",
+  "highland-pines": {
+   "status": "needs-you",
+   "detail": "robot check",
    "dates": [
-    "2026-12-05"
+    "2026-12-03",
+    "2026-12-04"
+   ]
+  },
+  "memorial-park": {
+   "status": "ok",
+   "detail": "",
+   "dates": [
+    "2026-12-03",
+    "2026-12-04"
+   ]
+  },
+  "sharpstown": {
+   "status": "ok",
+   "detail": "",
+   "dates": [
+    "2026-12-03",
+    "2026-12-04"
    ]
   }
  }
