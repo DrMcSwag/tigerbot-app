@@ -1,5 +1,6 @@
 name: "1. Spot check (run once)"
-run-name: "Spot ${{ inputs.rid }} · ${{ inputs.course }} · ${{ inputs.date_from }} ${{ inputs.date_to }} · ${{ inputs.earliest }}-${{ inputs.latest }} · ${{ inputs.players }}p"
+# The home PC helper watches these titles: a trailing "pc:<course ids>" asks it to read those hidden courses for this check.
+run-name: "Spot ${{ inputs.rid }} · ${{ inputs.course }} · ${{ inputs.date_from }} ${{ inputs.date_to }} · ${{ inputs.earliest }}-${{ inputs.latest }} · ${{ inputs.players }}p${{ inputs.home_ask && format(' · pc:{0}', inputs.home_ask) || '' }}"
 
 on:
   workflow_dispatch:
@@ -135,6 +136,10 @@ on:
         description: "(filled in by the app) request id"
         required: false
         default: ""
+      home_ask:
+        description: "(filled in by the app) hidden courses to ask the home PC to read"
+        required: false
+        default: ""
       debug:
         description: "Save raw data (troubleshooting)"
         type: boolean
@@ -156,12 +161,14 @@ jobs:
           D1: ${{ inputs.date_from }}
           D2: ${{ inputs.date_to }}
           TO: ${{ inputs.alert_to }}
+          ASK: ${{ inputs.home_ask }}
         run: |
           ok() { printf '%s' "$2" | grep -Eq "$1" || { echo "::error::Bad value for $3"; exit 1; }; }
           ok '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' "$D1" "first date"
           [ -z "$D2" ] || ok '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' "$D2" "last date"
           ok '^[A-Za-z0-9 ,&()+_-]{0,400}$' "$MORE" "more courses"
           [ -z "$TO" ] || ok '^v1\.[A-Za-z0-9_-]{100,1200}$' "$TO" "alert details"
+          ok '^[a-z0-9,-]{0,120}$' "$ASK" "home PC courses"
           case "$C" in
             "ALL courses") cs="all";;
             "Houston area") cs="houston";;
@@ -172,7 +179,7 @@ jobs:
           [ -n "$MORE" ] && cs="${cs:+$cs,}$MORE"
           [ -n "$cs" ] || { echo "::error::No courses chosen"; exit 1; }
           if [ -n "$D2" ] && [ "$D2" != "$D1" ]; then ds="$D1..$D2"; else ds="$D1"; fi
-          { echo "courses=$cs"; echo "dates=$ds"; } >> "$GITHUB_OUTPUT"
+          { echo "courses=$cs"; echo "dates=$ds"; echo "ask=$ASK"; } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -192,6 +199,7 @@ jobs:
           SMS_TO: ${{ secrets.SMS_TO }}
           TIGERBOT_DEBUG_TEXT: ${{ inputs.debug && '1' || '' }}
           CS: ${{ steps.q.outputs.courses }}
+          TIGERBOT_HOME_ASK: ${{ steps.q.outputs.ask }}
           DS: ${{ steps.q.outputs.dates }}
           E: ${{ inputs.earliest }}
           L: ${{ inputs.latest }}

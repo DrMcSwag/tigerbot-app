@@ -1,7 +1,7 @@
-// TigerBot Helper: on a 15-minute beat, reads the tee sheets that hide from cloud servers, in this PC's own Chrome,
-// and hands the readings to the TigerBot engine, which sends the alerts.
+// TigerBot Helper: on a 15-minute beat (for watches), and within a minute of a "Check now" in the app, reads the tee sheets that hide
+// from cloud servers, in this PC's own Chrome, and hands the readings to the TigerBot engine, which sends the alerts.
 // It never books, never logs in, and never tries to get past a robot check: if one appears it stops and asks you.
-import { nowCT, jobsFor, isChallenge, parseTenfore, parseEzlinks } from './lib.js';
+import { nowCT, jobsFor, askFromTitle, isChallenge, parseTenfore, parseEzlinks } from './lib.js';
 
 const DEF = { repo: 'DrMcSwag/tigerbot-app', raw: 'https://raw.githubusercontent.com', api: 'https://api.github.com', every: 15, tok: '' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,11 +15,13 @@ async function selfUpdate() {
   return false;
 }
 chrome.alarms.get('tick', async (a) => { if (!a) arm((await cfg()).every); });
+chrome.alarms.get('ask', (a) => { if (!a) armAsk(); });
 
 function arm(every) { chrome.alarms.create('tick', { periodInMinutes: Math.max(5, +every || 15), delayInMinutes: 0.5 }); }
-chrome.runtime.onInstalled.addListener(async (d) => { arm((await cfg()).every); if (d.reason === 'install') chrome.runtime.openOptionsPage(); });
-chrome.runtime.onStartup.addListener(async () => arm((await cfg()).every));
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tick') tick(); });
+function armAsk() { chrome.alarms.create('ask', { periodInMinutes: 0.5, delayInMinutes: 0.5 }); } // looks for a "Check now" request twice a minute
+chrome.runtime.onInstalled.addListener(async (d) => { arm((await cfg()).every); armAsk(); if (d.reason === 'install') chrome.runtime.openOptionsPage(); });
+chrome.runtime.onStartup.addListener(async () => { arm((await cfg()).every); armAsk(); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tick') tick(); else if (a.name === 'ask') askPoll(); });
 chrome.runtime.onMessage.addListener((m, _s, reply) => { if (m === 'tick-now') { tick(true).then(() => reply('done')); return true; } });
 chrome.notifications.onClicked.addListener(async (id) => { const { needUrl } = await chrome.storage.local.get('needUrl'); if (id === 'needs-you' && needUrl) chrome.tabs.create({ url: needUrl, active: true }); chrome.notifications.clear(id); });
 
@@ -96,6 +98,41 @@ async function readEzlinks(src, date) {
   return r.known ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
 }
 
+const ghHeaders = (c) => ({ Authorization: `Bearer ${c.tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
+async function send(c, results) {
+  const res = await fetch(`${c.api}/repos/${c.repo}/actions/workflows/home-report.yml/dispatches`, { method: 'POST', headers: ghHeaders(c),
+    body: JSON.stringify({ ref: 'main', inputs: { report: JSON.stringify({ v: 1, hv: RUNNING, results }) } }) });
+  if (res.status === 204) await chrome.storage.local.set({ lastSent: Date.now() });
+  return res;
+}
+
+// Read a list of tee sheets, one after another, and send the readings to TigerBot.
+async function round(c, jobs, { manual = false, why = '' } = {}) {
+  await setStatus({ state: 'working', note: `Reading ${jobs.length} tee sheet${jobs.length > 1 ? 's' : ''}${why}…`, rows: (await chrome.storage.local.get('status')).status?.rows || [] });
+  const results = []; const rows = []; const stopped = new Set();
+  for (const { course, date } of jobs) {
+    const src = course.sources[0]; let r;
+    if (stopped.has(course.id)) r = { status: 'needs-you', detail: 'robot check' }; // one check per site per round is enough
+    else try { r = src.platform === 'tenfore' ? await readTenfore(src, date) : await readEzlinks(src, date); } catch (e) { r = { status: 'error', detail: String(e.message || e).slice(0, 80) }; }
+    if (r.status === 'needs-you') stopped.add(course.id);
+    results.push({ id: course.id, date, status: r.status, detail: r.detail || '', slots: r.slots || [] });
+    rows.push({ name: course.name, date, status: r.status, n: (r.slots || []).length, detail: r.detail || '', url: src.book || src.url || src.base,
+      sample: (r.slots || []).length ? '' : String(r.sample || '').replace(/\s+/g, ' ').slice(0, 220) }); // what the page said, for troubleshooting
+    await sleep(manual || why ? 1500 : 4000); // unhurried, like a person paging through dates
+  }
+  if (win) { await chrome.windows.remove(win.id).catch(() => {}); win = null; }
+  const res = await send(c, results);
+  const sent = res.status === 204;
+  await setStatus({ state: sent ? 'ok' : 'send-failed', note: sent ? `Sent ${results.filter((r) => r.status === 'ok').length} of ${results.length} readings to TigerBot${why}.` : `TigerBot did not accept the report (${res.status}). Check the key.`, rows });
+  // Robot check: ask the person, at most once every 2 hours.
+  const need = rows.find((r) => r.status === 'needs-you');
+  const { lastAsk = 0 } = await chrome.storage.local.get('lastAsk');
+  if (need && (manual || Date.now() - lastAsk > 2 * 3600e3)) {
+    await chrome.storage.local.set({ lastAsk: Date.now(), needUrl: need.url });
+    chrome.notifications.create('needs-you', { type: 'basic', iconUrl: 'icon-128.png', title: `TigerBot: ${need.name} needs you`, message: 'The site wants to check you are a person. Click here, pass the check, and TigerBot will carry on.', priority: 2, requireInteraction: true });
+  }
+}
+
 let busy = false;
 async function tick(manual = false) {
   if (busy) return; busy = true;
@@ -105,32 +142,37 @@ async function tick(manual = false) {
     if (!c.tok) { await setStatus({ state: 'needs-key', note: 'Paste your TigerBot key to start.' }); return; }
     const [watches, courseDoc] = await Promise.all([getJson(c, 'watches.json'), getJson(c, 'courses.json')]);
     const jobs = jobsFor(watches, courseDoc.courses);
-    if (!jobs.length) { await setStatus({ state: 'idle', note: 'No live watch includes Memorial Park, Sharpstown or Highland Pines right now.', rows: [] }); return; }
-    await setStatus({ state: 'working', note: `Reading ${jobs.length} tee sheet${jobs.length > 1 ? 's' : ''}…`, rows: (await chrome.storage.local.get('status')).status?.rows || [] });
-    const results = []; const rows = []; const stopped = new Set();
-    for (const { course, date } of jobs) {
-      const src = course.sources[0]; let r;
-      if (stopped.has(course.id)) r = { status: 'needs-you', detail: 'robot check' }; // one check per site per round is enough
-      else try { r = src.platform === 'tenfore' ? await readTenfore(src, date) : await readEzlinks(src, date); } catch (e) { r = { status: 'error', detail: String(e.message || e).slice(0, 80) }; }
-      if (r.status === 'needs-you') stopped.add(course.id);
-      results.push({ id: course.id, date, status: r.status, detail: r.detail || '', slots: r.slots || [] });
-      rows.push({ name: course.name, date, status: r.status, n: (r.slots || []).length, detail: r.detail || '', url: src.book || src.url || src.base,
-        sample: (r.slots || []).length ? '' : String(r.sample || '').replace(/\s+/g, ' ').slice(0, 220) }); // what the page said, for troubleshooting
-      await sleep(4000); // unhurried, like a person paging through dates
+    if (!jobs.length) {
+      await setStatus({ state: 'idle', note: 'No live watch includes Memorial Park, Sharpstown or Highland Pines right now. Still ready for "Check now" from the app.', rows: [] });
+      // Nothing to read: about once an hour, tell TigerBot this PC is on, so the app knows it can ask.
+      const { lastSent = 0 } = await chrome.storage.local.get('lastSent');
+      if (Date.now() - lastSent > 55 * 60000) await send(c, []);
+      return;
     }
+    await round(c, jobs, { manual });
+  } catch (e) {
+    await setStatus({ state: 'error', note: String(e.message || e).slice(0, 160) });
+  } finally {
     if (win) { await chrome.windows.remove(win.id).catch(() => {}); win = null; }
-    const res = await fetch(`${c.api}/repos/${c.repo}/actions/workflows/home-report.yml/dispatches`, { method: 'POST',
-      headers: { Authorization: `Bearer ${c.tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: 'main', inputs: { report: JSON.stringify({ v: 1, hv: RUNNING, results }) } }) });
-    const sent = res.status === 204;
-    await setStatus({ state: sent ? 'ok' : 'send-failed', note: sent ? `Sent ${results.filter((r) => r.status === 'ok').length} of ${results.length} readings to TigerBot.` : `TigerBot did not accept the report (${res.status}). Check the key.`, rows });
-    // Robot check: ask the person, at most once every 2 hours.
-    const need = rows.find((r) => r.status === 'needs-you');
-    const { lastAsk = 0 } = await chrome.storage.local.get('lastAsk');
-    if (need && (manual || Date.now() - lastAsk > 2 * 3600e3)) {
-      await chrome.storage.local.set({ lastAsk: Date.now(), needUrl: need.url });
-      chrome.notifications.create('needs-you', { type: 'basic', iconUrl: 'icon-128.png', title: `TigerBot: ${need.name} needs you`, message: 'The site wants to check you are a person. Click here, pass the check, and TigerBot will carry on.', priority: 2, requireInteraction: true });
-    }
+    busy = false;
+  }
+}
+
+// "Check now" from the app: look for a fresh request (twice a minute), read just what it asks for, send it straight back.
+async function askPoll() {
+  if (busy) return;
+  const c = await cfg(); if (!c.tok) return;
+  let runs;
+  try { const r = await fetch(`${c.api}/repos/${c.repo}/actions/workflows/spot.yml/runs?per_page=8&event=workflow_dispatch`, { headers: ghHeaders(c), cache: 'no-store' }); if (!r.ok) return; runs = (await r.json()).workflow_runs || []; } catch { return; }
+  const { asked = [] } = await chrome.storage.local.get('asked');
+  const fresh = runs.filter((x) => Date.now() - Date.parse(x.created_at) < 4 * 60000 && !asked.includes(x.id) && / · pc:[a-z0-9,-]+\s*$/.test(x.display_title || ''));
+  if (!fresh.length || busy) return;
+  busy = true;
+  try {
+    await chrome.storage.local.set({ asked: [...asked, ...fresh.map((x) => x.id)].slice(-40) });
+    const courseDoc = await getJson(c, 'courses.json'); const jobs = new Map();
+    for (const x of fresh) for (const j of askFromTitle(x.display_title, courseDoc.courses)) jobs.set(`${j.course.id}|${j.date}`, j);
+    if (jobs.size) await round(c, [...jobs.values()].slice(0, 6), { why: ' for a Check now' });
   } catch (e) {
     await setStatus({ state: 'error', note: String(e.message || e).slice(0, 160) });
   } finally {

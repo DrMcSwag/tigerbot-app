@@ -42,20 +42,48 @@ export const sheetUrl = (c) => c.sources?.[0]?.book || c.sources?.[0]?.url || nu
 // Bot-walled courses: the cloud never tries to get past the wall. The home PC (real Chrome, TIGERBOT_CHANNEL set) still reads what it can.
 const isNudge = (c) => c.assist === 'nudge' && !process.env.TIGERBOT_CHANNEL;
 
+// The home PC helper reads the bot-walled courses from a normal browser. Use its reading when it is fresh (each reading carries its own time).
+// (Spot checks only. For watches the home report itself sends the alerts, so they are not sent twice.)
+let remoteSnap = null; // newest home-snap.json fetched from GitHub while a spot check waits on the home PC
+export function fromHome(course, date, snap = remoteSnap || readJson('state/home-snap.json')) {
+  const hit = snap && process.env.TIGERBOT_USE_HOME ? (snap.results || []).find((x) => x.id === course.id && x.date === date && Date.now() - (x.atMs ?? snap.atMs) < 30 * 60000) : null;
+  const homeAt = hit ? (hit.atMs ?? snap.atMs) : 0;
+  if (hit && hit.status === 'ok') return { status: 'ok', platform: 'home PC', slots: hit.slots.map((x) => ({ date, ...x })), bookUrl: sheetUrl(course), detail: `read by the home PC at ${(hit.at ?? snap.at).slice(11)}`, homeAt };
+  return { status: 'nudge', slots: [], bookUrl: sheetUrl(course), homeAt,
+    detail: !hit ? 'bot wall — tap to check' : hit.status === 'needs-you' ? 'robot check — needs a person at the home PC' : `home PC could not read it (${hit.detail || 'no detail'})` };
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A spot check started from the app can name hidden courses it wants the home PC to read (TIGERBOT_HOME_ASK). The helper sees the request
+// and sends a reading within a minute or two; wait for it here, up to a limit, instead of answering "check it yourself".
+async function waitForHome(results, q, t0) {
+  const asked = new Set((process.env.TIGERBOT_HOME_ASK || '').split(',').map((x) => x.trim()).filter(Boolean));
+  if (!asked.size) return;
+  const since = t0 - 3 * 60000, deadline = t0 + Number(process.env.TIGERBOT_HOME_WAIT || 200) * 1000;
+  // Asked courses want a reading from the last few minutes, so an older home reading counts as pending too (it is kept if no newer one arrives).
+  const pending = () => results.filter((r) => asked.has(r.course.id) && (r.status === 'nudge' || r.platform === 'home PC') && (r.homeAt || 0) < since);
+  if (!pending().length) return;
+  const { execSync } = await import('node:child_process');
+  console.log(`Asking the home PC for ${[...new Set(pending().map((r) => r.course.name))].join(', ')}…`);
+  while (pending().length && Date.now() < deadline) {
+    await sleep(8000);
+    try { execSync('git fetch -q --depth=1 origin main', { cwd: ROOT, stdio: 'ignore', timeout: 30000 }); remoteSnap = JSON.parse(execSync('git show FETCH_HEAD:state/home-snap.json', { cwd: ROOT, timeout: 15000 }).toString()); } catch { continue; }
+    for (const r of pending()) {
+      const h = fromHome(r.course, r.date);
+      if ((h.homeAt || 0) < since) continue;
+      Object.assign(r, { status: h.status, platform: 'home PC', detail: h.detail, homeAt: h.homeAt, total: h.slots.length, hits: h.status === 'ok' ? qualify(r.course, h.slots, q) : [] });
+      console.log(`${r.course.name} ${r.date}: ${r.status} via home PC — ${r.total} slots, ${r.hits.length} in window (${r.detail})`);
+    }
+  }
+  for (const r of pending()) if (r.status === 'nudge') r.detail = 'home PC did not answer — tap to check';
+}
+
 async function checkCourseDate(ctx, course, date, players, debug, defaultWindow = null) {
   if (course.status === 'manual' || !course.sources.length) return { status: 'manual', slots: [], bookUrl: null, detail: course.notes || 'call' };
   // No point loading a tee sheet for a date the course has not opened yet.
   // (Repeating watches look 10 days ahead; courses with no known window are only checked 8 days out.)
   const win = course.windowDays ?? defaultWindow;
   if (win != null && date > addDays(todayCT(), win)) return { status: 'ok', slots: [], bookUrl: sheetUrl(course), detail: course.windowDays != null ? `not open yet (books ${win} days ahead)` : 'not open yet' };
-  if (isNudge(course)) {
-    // The home PC helper reads these from a normal browser. Use its reading when it is fresh.
-    const snap = readJson('state/home-snap.json');
-    // (Spot checks only. For watches the home report itself sends the alerts, so they are not sent twice.)
-    const hit = snap && process.env.TIGERBOT_USE_HOME && Date.now() - snap.atMs < 30 * 60000 ? (snap.results || []).find((x) => x.id === course.id && x.date === date) : null;
-    if (hit && hit.status === 'ok') return { status: 'ok', platform: 'home PC', slots: hit.slots.map((x) => ({ date, ...x })), bookUrl: sheetUrl(course), detail: `read by the home PC at ${snap.at.slice(11)}` };
-    return { status: 'nudge', slots: [], bookUrl: sheetUrl(course), detail: hit && hit.status === 'needs-you' ? 'robot check — needs a person at the home PC' : 'bot wall — tap to check' };
-  }
+  if (isNudge(course)) return fromHome(course, date);
   let best = null;
   for (const src of course.sources) {
     const fn = adapters[src.platform];
@@ -140,7 +168,7 @@ export async function hunt({ courses, dates, start, end, players, debug, default
       const hits = r.status === 'ok' ? qualify(c, r.slots, { start, end, players }) : [];
       // Some courses only take bigger groups online; say so instead of "none in window".
       if (r.status === 'ok' && c.minOnlinePlayers && players < c.minOnlinePlayers) { r.status = 'call'; r.detail = `online booking is for ${c.minOnlinePlayers}+ players — call for ${players}`; }
-      results.push({ course: c, date: d, status: r.status, platform: r.platform, detail: r.detail, bookUrl: r.bookUrl, total: r.slots.length, hits });
+      results.push({ course: c, date: d, status: r.status, platform: r.platform, detail: r.detail, bookUrl: r.bookUrl, total: r.slots.length, hits, homeAt: r.homeAt });
       console.log(`${c.name} ${d}: ${r.status} via ${r.platform || '-'} — ${r.slots.length} slots, ${hits.length} in window ${r.detail ? '(' + r.detail + ')' : ''}`);
     }
   }));
@@ -172,7 +200,7 @@ export function report(results, q, title) {
   L.push('## Nothing in window / could not check', '', '| Course | Result | Phone |', '|---|---|---|');
   for (const [name, rs] of rest) {
     const c = rs[0].course;
-    const st = [...new Set(rs.map((r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'manual' ? 'call / walk-up' : r.status === 'call' ? r.detail : r.status === 'nudge' ? `bot wall — [check it yourself](${r.bookUrl}); watches send timed nudges` : r.status === 'blocked' ? 'login/captcha wall — call' : `couldn't check (${r.detail || r.status})`))].join('; ');
+    const st = [...new Set(rs.map((r) => r.status === 'ok' ? (r.total ? 'none in window' : 'no times posted') : r.status === 'manual' ? 'call / walk-up' : r.status === 'call' ? r.detail : r.status === 'nudge' ? (/home PC/.test(r.detail || '') ? `${r.detail.replace(/ — tap to check$/, '')} — [check it yourself](${r.bookUrl})` : `bot wall — [check it yourself](${r.bookUrl}); watches send timed nudges`) : r.status === 'blocked' ? 'login/captcha wall — call' : `couldn't check (${r.detail || r.status})`))].join('; ');
     L.push(`| ${name} | ${st} | ${c.phone} |`);
   }
   return L.join('\n');
@@ -192,7 +220,7 @@ export function nudgeTimes(course, date, start) {
 async function sendNudges(w, courses, dates, seen, now) {
   const due = [];
   const home = readJson('state/home-status.json');
-  const homeOk = (c) => home && Date.now() - home.atMs < 45 * 60000 && home.courses?.[c.id]?.status === 'ok';
+  const homeOk = (c) => home && home.courses?.[c.id]?.status === 'ok' && Date.now() - (home.courses[c.id].atMs ?? home.atMs) < 45 * 60000;
   for (const c of courses.filter(isNudge).filter((c) => !homeOk(c))) for (const d of dates) for (const n of nudgeTimes(c, d, w.start)) {
     const key = `nudge|${c.id}|${d}|${n.at}`;
     if (seen.has(key) || n.at > now) continue;
@@ -214,8 +242,10 @@ export async function alertNew(w, results, q, sf, before) {
   if (before) await before(seen);
   // Remember only what is open right now, so a time that gets booked and later reopens (a cancellation) alerts again.
   // Keep earlier entries for anything that could not be read this round, so a failed check never causes repeat alerts.
-  const unread = results.filter((r) => r.status !== 'ok').map((r) => `${r.course.id}|${r.date}|`);
-  const carry = [...seen].filter((k) => k.startsWith('nudge|') || unread.some((p) => k.startsWith(p)));
+  // That includes course-dates this round did not cover at all (the home PC can send a partial reading). Past dates are dropped.
+  const read = new Set(results.filter((r) => r.status === 'ok').map((r) => `${r.course.id}|${r.date}`));
+  const today = todayCT();
+  const carry = [...seen].filter((k) => { if (k.startsWith('nudge|')) return true; const [id, d] = k.split('|'); return !read.has(`${id}|${d}`) && !(/^\d{4}-\d{2}-\d{2}$/.test(d || '') && d < today); });
   fs.writeFileSync(sf, JSON.stringify([...new Set([...carry, ...current])], null, 1));
   if (fresh.length) {
     const lines = fresh.slice(0, 12).map(({ r, h }) => `${r.course.name} ${dow(r.date)} ${r.date.slice(5)} ${h.label}${h.sub ? ' ' + h.sub : ''}${h.price ? ' ' + money(h.price) : ''}${h.rate ? ` (${h.rate})` : ''}\n${r.bookUrl}${r.course.alwaysNote ? '\n' + r.course.notes : ''}`);
@@ -272,7 +302,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.env.TIGERBOT_USE_HOME = '1';
   const q = { dates: expandDates(a.dates), start: a.start || '06:00', end: a.end || '18:00', players: Number(a.players || 2) };
   const courses = resolveCourses(a.courses || 'all');
+  const t0 = Date.now();
   const results = await hunt({ courses, ...q, debug: !!a.debug });
+  await waitForHome(results, q, t0);
   const md = report(results, q, `TigerBot spot check — ${courses.length} course${courses.length > 1 ? 's' : ''}`);
   fs.writeFileSync(path.join(OUT, 'report.md'), md);
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results.map((r) => ({ ...r, course: r.course.name })), null, 1));

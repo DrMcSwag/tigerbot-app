@@ -49,6 +49,20 @@ export function jobsFor(watchDoc, courses, now = nowCT(), cap = 10) {
   }
   return [...jobs.values()].sort((a, b) => a.date.localeCompare(b.date) || a.course.id.localeCompare(b.course.id)).slice(0, cap);
 }
+// A "Check now" in the app can ask this PC for hidden courses. The request rides in the title of the check's run:
+//   "Spot <id> · <course> · 2026-12-06 2026-12-07 · 07:00-10:00 · 2p · pc:highland-pines,memorial-park"
+// Only known hidden courses and dates inside their booking window are accepted; at most `cap` readings.
+export function askFromTitle(title, courses, now = nowCT(), cap = 6) {
+  const t = String(title || '');
+  const pc = t.match(/ · pc:([a-z0-9,-]{1,120})\s*$/); const dm = t.match(/ · (\d{4}-\d{2}-\d{2})(?: (\d{4}-\d{2}-\d{2}))?\s+· /);
+  if (!pc || !dm) return [];
+  const today = now.slice(0, 10); const ids = new Set(pc[1].split(','));
+  const home = courses.filter((c) => ids.has(c.id) && c.assist === 'nudge' && HOME_PLATFORMS.includes(c.sources?.[0]?.platform));
+  const dates = []; for (let d = dm[1], i = 0; d <= (dm[2] || dm[1]) && i < 7; d = addDays(d, 1), i++) dates.push(d);
+  const jobs = [];
+  for (const d of dates) for (const c of home) if (d >= today && d <= addDays(today, c.windowDays ?? 14)) jobs.push({ course: c, date: d });
+  return jobs.slice(0, cap);
+}
 export const isChallenge = (title, text) => /just a moment|attention required/i.test(title || '') || /performing security verification|verify you are human|verifying you are human|are you a robot|i'm not a robot|complete the captcha/i.test(text || '');
 
 const clock = (h, m, ap) => ((+h % 12) + (/p/i.test(ap) ? 12 : 0)) * 60 + +m;

@@ -89,7 +89,7 @@ ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
       <button data-q="all">All</button><button data-q="houston">Houston</button><button data-q="setx">SE Texas</button><button data-q="none">Clear</button>
     </div>
     <div class="chips" id="courses"><span class="mut">Loading courses…</span></div>
-    <div class="hint"><span class="chip" style="padding:1px 6px;font-size:11px">tap-alert</span> = hidden from cloud servers. Watched by the owner's home PC when it's on; otherwise you get timed "check now" nudges.</div>
+    <div class="hint"><span class="chip" style="padding:1px 6px;font-size:11px">tap-alert</span> = hidden from cloud servers. Read by the owner's home PC when it's on (watches and Check now); otherwise you get a link and timed "check now" nudges.</div>
   </div>
 
   <div class="card">
@@ -357,12 +357,25 @@ $('#go').onclick = async () => {
       await dispatch('watch-start.yml', { ...base, label, stop_at, owner: cfg().owner, alert_to: await alertTo() });
       toast('Watch started. You\'ll get a push on each new opening.', 4500);
       setTimeout(() => show('watch'), 1200);
-    } else await spot(base);
+    } else {
+      // Hidden courses: ask the owner's home PC to read them, when it has been heard from lately and the request is small.
+      let askNames = [];
+      try {
+        const hidden = COURSES.filter((c) => PICK.has(c.id) && c.assist === 'nudge');
+        const days = []; for (let d = d1; d <= d2 && days.length < 8; d = addD(d, 1)) days.push(d);
+        const jobs = hidden.flatMap((c) => days.filter((d) => d <= addD(ctToday(), c.windowDays ?? 14)).map(() => c));
+        if (jobs.length && jobs.length <= 6) {
+          const h = await readFile('state/home-status.json');
+          if (Date.now() - h.atMs < 80 * 60000) { const ask = [...new Set(jobs)]; base.home_ask = ask.map((c) => c.id).join(','); askNames = ask.map((c) => c.name.replace(/ \(.*\)/, '')); }
+        }
+      } catch {}
+      await spot(base, askNames);
+    }
   } catch (e) { toast(e.message, 6000); }
   finally { btn.disabled = false; }
 };
 
-async function spot(inputs) {
+async function spot(inputs, askNames = []) {
   const card = $('#runCard'), st = $('#runStatus'), out = $('#results');
   card.classList.remove('hide'); out.innerHTML = ''; card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const say = (m, spin = true) => st.innerHTML = `${spin ? '<div class="spin"></div>' : ''}<div>${m}</div>`;
@@ -375,7 +388,7 @@ async function spot(inputs) {
   const start = Date.now();
   while (true) {
     const secs = Math.round((Date.now() - start) / 1000);
-    say(`Checking tee sheets… ${secs}s <span class="mut">(usually 1–3 min; keep this screen open)</span>`);
+    say(askNames.length ? `Checking tee sheets, and asking the home PC for ${esc(askNames.join(', '))}… ${secs}s <span class="mut">(up to 5 min; keep this screen open)</span>` : `Checking tee sheets… ${secs}s <span class="mut">(usually 1–3 min; keep this screen open)</span>`);
     await sleep(6000);
     run = await gh(`/actions/runs/${run.id}`);
     if (run.status === 'completed') break;
@@ -385,13 +398,18 @@ async function spot(inputs) {
   if (!last) return say(`The check ${run.conclusion === 'success' ? 'finished but results did not arrive' : 'failed'}. Try again.`, false);
   store.set('last', JSON.stringify(last));
   const n = last.results.reduce((k, r) => k + r.hits.length, 0);
-  say(n ? `<b>${n} opening${n > 1 ? 's' : ''} found</b>` : 'No openings in that window right now.', false);
+  // "No openings" is only true for courses that were actually read.
+  const unread = [...new Set(last.results.filter((r) => ['nudge', 'blocked', 'error', 'inconclusive'].includes(r.status)).map((r) => r.course))];
+  const readAny = last.results.some((r) => r.status === 'ok');
+  say(n ? `<b>${n} opening${n > 1 ? 's' : ''} found</b>${unread.length ? ` <span class="mut">· could not read ${esc(unread.join(', '))}</span>` : ''}`
+    : unread.length ? (readAny ? `No openings at the courses TigerBot could read. <b>Could not read ${esc(unread.join(', '))}</b> — see below.` : `<b>Could not read ${esc(unread.join(', '))}</b> — see below.`)
+    : 'No openings in that window right now.', false);
   out.innerHTML = renderResults(last);
 }
 
 function renderResults(last) {
   const hits = last.results.filter((r) => r.hits.length), rest = last.results.filter((r) => !r.hits.length);
-  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : /not open yet/.test(r.detail || '') ? esc(r.detail) : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">hidden from cloud · check it yourself ↗</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
+  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : /not open yet/.test(r.detail || '') ? esc(r.detail) : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">${/robot check/.test(r.detail || '') ? 'robot check stopped the home PC · open it yourself ↗' : /did not answer/.test(r.detail || '') ? 'home PC did not answer · check it yourself ↗' : /could not read/.test(r.detail || '') ? 'home PC could not read it · check it yourself ↗' : 'hidden from cloud · check it yourself ↗'}</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
   const seen = new Set();
   return `<div class="mut" style="margin:8px 0">Checked ${esc(last.checkedAt)} CT</div>` +
     hits.map((r) => `<div class="hit"><b>${esc(r.course)}</b> · ${nice(r.date)}<br>${r.hits.slice(0, 10).map((h) => `${esc(h.label)}${h.sub ? ' (' + esc(h.sub) + ')' : ''}${h.spots != null ? ` · ${esc(h.spots)} open` : ''}${h.price ? ` · $${Math.round(h.price)}` : ''}${h.rate ? ` · <span class="mut">${esc(h.rate)}</span>` : ''}`).join('<br>')}${r.hits.length > 10 ? `<br><span class="mut">+${r.hits.length - 10} more</span>` : ''}${r.note ? `<div class="mut">⚠️ ${esc(r.note)}</div>` : ''}<br><a class="book" href="${esc(r.bookUrl)}" target="_blank" rel="noopener">Book ↗</a> <span class="mut">${esc(r.phone)}</span></div>`).join('') +
@@ -414,7 +432,7 @@ async function loadWatches() {
     const h = await readFile('state/home-status.json'); const mins = Math.round((Date.now() - h.atMs) / 60000);
     const names = (id) => (COURSES.find((c) => c.id === id)?.name || id).replace(/ \(.*\)/, '');
     const list = Object.entries(h.courses || {}).map(([id, c]) => `${esc(names(id))} ${c.status === 'ok' ? '✓' : c.status === 'needs-you' ? '— <b>needs a person at the PC (robot check)</b>' : '— could not read'}`).join('<br>');
-    $('#home').innerHTML = mins <= 40 ? `<span style="color:var(--ok)">On</span> · last report ${mins} min ago<br>${list}` : `<span style="color:var(--acc2)">Off</span> · last seen ${esc(h.at.slice(5))} CT. Memorial Park, Sharpstown and Highland Pines fall back to nudges.`;
+    $('#home').innerHTML = mins <= 80 ? `<span style="color:var(--ok)">On</span> · last heard from ${mins} min ago${h.helper ? ` · v${esc(h.helper)}` : ''}<br>${list || 'Ready for Check now. No watch is using it right now.'}` : `<span style="color:var(--acc2)">Off</span> · last seen ${esc(h.at.slice(5))} CT. Memorial Park, Sharpstown and Highland Pines fall back to nudges.`;
   } catch { $('#home').innerHTML = 'Not set up yet. Memorial Park, Sharpstown and Highland Pines use tap-to-check nudges.'; }
   try { $('#last').innerHTML = renderResults(JSON.parse(store.get('last'))); } catch { $('#last').innerHTML = '<span class="mut">No checks yet on this device.</span>'; }
 }

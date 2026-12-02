@@ -24,18 +24,27 @@ export function parseReport(raw) {
   return out;
 }
 
+const KEEP_MS = 45 * 60000;
 export async function handle(results, hv = '') {
   const now = nowCT(), atMs = Date.now();
   const stateDir = path.join(ROOT, 'state'); fs.mkdirSync(stateDir, { recursive: true });
-  fs.writeFileSync(path.join(stateDir, 'home-snap.json'), JSON.stringify({ at: now, atMs, results }) + '\n');
+  // The helper sends full rounds for watches, single readings for a "Check now", and an empty note when idle (so the app knows the PC is on).
+  // Keep earlier readings this report did not replace, each with its own time, until they are 45 minutes old.
+  let prev = null; try { prev = JSON.parse(fs.readFileSync(path.join(stateDir, 'home-snap.json'), 'utf8')); } catch {}
+  const mine = new Set(results.map((r) => `${r.id}|${r.date}`));
+  const kept = (prev?.results || []).map((r) => ({ ...r, at: r.at ?? prev.at, atMs: r.atMs ?? prev.atMs })).filter((r) => !mine.has(`${r.id}|${r.date}`) && atMs - r.atMs < KEEP_MS && r.date >= todayCT());
+  const all = [...results.map((r) => ({ ...r, at: now, atMs })), ...kept].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  fs.writeFileSync(path.join(stateDir, 'home-snap.json'), JSON.stringify({ at: now, atMs, results: all }) + '\n');
   // Per course: ok if any date read fine; needs-you if a robot check stopped it.
   const courses = {};
-  for (const r of results) {
-    const c = (courses[r.id] ||= { status: r.status, detail: r.detail, dates: [] });
+  for (const r of all) {
+    const c = (courses[r.id] ||= { status: r.status, detail: r.detail, at: r.at, atMs: r.atMs, dates: [] });
     c.dates.push(r.date);
+    if (r.atMs > c.atMs) { c.at = r.at; c.atMs = r.atMs; }
     if (r.status === 'ok') { c.status = 'ok'; c.detail = ''; } else if (c.status !== 'ok' && r.status === 'needs-you') { c.status = 'needs-you'; c.detail = r.detail; }
   }
   fs.writeFileSync(path.join(stateDir, 'home-status.json'), JSON.stringify({ at: now, atMs, helper: hv, courses }, null, 1) + '\n');
+  if (!results.length) { console.log('Home PC is on (no readings this time).'); return; }
 
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'watches.json'), 'utf8'));
   for (const w of liveWatches(doc, now)) try {
