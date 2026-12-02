@@ -2,29 +2,16 @@
   "_readme": "Watches. Added and stopped by the Start/Stop workflows (the app runs those for you). 'until' is Central time.",
   "watches": [
     {
-      "id": "w1129193719j6i",
-      "label": "Eagle Pointe, Gus Wortham · Sat 12/5–Sun 12/6 · 8:00 AM–10:00 AM · 4p",
-      "active": false,
-      "owner": "j6ide7xi3t",
-      "courses": "eagle-pointe,gus-wortham",
-      "dates": "2026-12-05..2026-12-06",
-      "start": "08:00",
-      "end": "10:00",
-      "players": 4,
-      "until": "2026-12-03 18:00",
-      "to": "v1.BKtlS8AsKtoJgNt56iDEx-rC3Ki2mxsXBE7eUr4ZfM2mae7hT6dKLpbge75YAPCDbJOMvF9Z5wVdpFMzGnPdzxPeF-GSCcxybYBHL0UJRkzG3YRnelrE26Ebag0O49GXLh-vrxqREaLQYJ1DNK3iRQP3GXOqOszjcfGhJFzl"
-    },
-    {
-      "id": "w1201114001sel",
+      "id": "w1202005917sel",
       "label": "Helper self-test (Claude)",
-      "active": false,
+      "active": true,
       "owner": "selftest01",
       "courses": "memorial-park,sharpstown,highland-pines",
       "dates": "2026-12-03..2026-12-04",
       "start": "07:00",
       "end": "17:00",
       "players": 2,
-      "until": "2026-12-01 09:00"
+      "until": "2026-12-01 19:39"
     }
   ]
 }
