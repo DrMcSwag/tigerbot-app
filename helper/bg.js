@@ -68,7 +68,7 @@ async function readTenfore(src, date) {
     if (r.failed && !r.slots.length && i >= 12) break;
     if (r.slots.length ? steady >= 2 : (steady >= 4 && i >= 12)) break; // times: 2 matching reads; "no times": 4 matching reads and 12+ seconds
   }
-  if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check' };
+  if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check', sample: `${p.title} / ${p.text}` };
   if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
   if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
   return r.known && !r.loading ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
@@ -77,7 +77,7 @@ async function readTenfore(src, date) {
 async function readEzlinks(src, date) {
   const tabId = await load(`${src.base}/index.html#/search`);
   const first = await settle(tabId, (x) => /MM\/DD\/YYYY|\d{2}\/\d{2}\/\d{4}|Players?/i.test(x.text) || x.text.length > 400, 20);
-  if (isChallenge(first.title, first.text)) return { status: 'needs-you', detail: 'robot check' };
+  if (isChallenge(first.title, first.text)) return { status: 'needs-you', detail: 'robot check', sample: `${first.title} / ${first.text}` };
   const [y, m, d] = date.split('-'); const want = `${m}/${d}/${y}`;
   // Set the date the way a visitor would: type it into the date box.
   await run(tabId, (w) => {
@@ -91,7 +91,7 @@ async function readEzlinks(src, date) {
     box.blur();
   }, [want]).catch(() => {});
   const p = await settle(tabId, (x) => !/Please Wait/i.test(x.text) && parseEzlinks(x.text, date).known, 18);
-  if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check' };
+  if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check', sample: `${p.title} / ${p.text}` };
   const r = parseEzlinks(p.text, date);
   if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
   if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
@@ -115,7 +115,9 @@ async function round(c, jobs, { manual = false, why = '' } = {}) {
     if (stopped.has(course.id)) r = { status: 'needs-you', detail: 'robot check' }; // one check per site per round is enough
     else try { r = src.platform === 'tenfore' ? await readTenfore(src, date) : await readEzlinks(src, date); } catch (e) { r = { status: 'error', detail: String(e.message || e).slice(0, 80) }; }
     if (r.status === 'needs-you') stopped.add(course.id);
-    results.push({ id: course.id, date, status: r.status, detail: r.detail || '', slots: r.slots || [] });
+    // For a robot check, add a few words of what the page said (letters only: no ids or addresses) so the stop can be understood from afar.
+    const said = r.status === 'needs-you' && r.sample ? ` (page said: ${String(r.sample).replace(/[^A-Za-z .,/'-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)})` : '';
+    results.push({ id: course.id, date, status: r.status, detail: (r.detail || '') + said, slots: r.slots || [] });
     rows.push({ name: course.name, date, status: r.status, n: (r.slots || []).length, detail: r.detail || '', url: src.book || src.url || src.base,
       sample: (r.slots || []).length ? '' : String(r.sample || '').replace(/\s+/g, ' ').slice(0, 220) }); // what the page said, for troubleshooting
     await sleep(manual || why ? 1500 : 4000); // unhurried, like a person paging through dates
@@ -161,6 +163,7 @@ async function tick(manual = false) {
 // "Check now" from the app: look for a fresh request (twice a minute), read just what it asks for, send it straight back.
 async function askPoll() {
   if (busy) return;
+  if (await selfUpdate()) return;
   const c = await cfg(); if (!c.tok) return;
   let runs;
   try { const r = await fetch(`${c.api}/repos/${c.repo}/actions/workflows/spot.yml/runs?per_page=8&event=workflow_dispatch`, { headers: ghHeaders(c), cache: 'no-store' }); if (!r.ok) return; runs = (await r.json()).workflow_runs || []; } catch { return; }
