@@ -54,11 +54,11 @@ export function fromHome(course, date, snap = remoteSnap || readJson('state/home
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A spot check started from the app can name hidden courses it wants the home PC to read (TIGERBOT_HOME_ASK). The helper sees the request
-// and sends a reading within a minute or two; wait for it here, up to a limit, instead of answering "check it yourself".
+// and sends a reading within a minute or two (up to ~4 if it shows a robot check to the person first); wait for it here, up to a limit, instead of answering "check it yourself".
 async function waitForHome(results, q, t0) {
   const asked = new Set((process.env.TIGERBOT_HOME_ASK || '').split(',').map((x) => x.trim()).filter(Boolean));
   if (!asked.size) return;
-  const since = t0 - 3 * 60000, deadline = t0 + Number(process.env.TIGERBOT_HOME_WAIT || 200) * 1000;
+  const since = t0 - 3 * 60000, deadline = t0 + Number(process.env.TIGERBOT_HOME_WAIT || 330) * 1000;
   // Asked courses want a reading from the last few minutes, so an older home reading counts as pending too (it is kept if no newer one arrives).
   const pending = () => results.filter((r) => asked.has(r.course.id) && (r.status === 'nudge' || r.platform === 'home PC') && (r.homeAt || 0) < since);
   if (!pending().length) return;

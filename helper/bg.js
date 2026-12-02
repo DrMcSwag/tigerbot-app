@@ -54,6 +54,25 @@ async function settle(tabId, done, tries = 24) {
   return { ...p, ok: false };
 }
 
+// A robot check that did not clear by itself: bring the small helper window up where the person can see it and wait for the check to be
+// passed, for at most 2 minutes in a round. TigerBot never touches the check; it only looks to see whether the page has moved on.
+// The window is tucked away again as soon as the check is gone or the 2 minutes are up, and closed at the end of the round.
+const SHOW_MS = 120000;
+let showLeft = 0;
+async function askPerson(tabId) {
+  if (showLeft <= 3000 || !win) return null;
+  await chrome.windows.update(win.id, { state: 'normal', focused: true, left: 24, top: 24, width: 520, height: 700 }).catch(() => {});
+  const t0 = Date.now(); let p = null, clear = false;
+  while (Date.now() - t0 < showLeft) {
+    await sleep(2000);
+    p = (await peek(tabId).catch(() => null)) || p;
+    if (p && !isChallenge(p.title, p.text) && (p.text || '').trim().length > 40) { clear = true; break; }
+  }
+  showLeft -= Date.now() - t0;
+  await chrome.windows.update(win.id, { state: 'minimized' }).catch(() => {}); // passed or not, it never stays up
+  return clear ? p : null;
+}
+
 async function readTenfore(src, date) {
   const tabId = await load(`${src.url}?date=${date}&players=1`);
   // The page shows a "call for availability" placeholder while it loads. Wait for the same reading several seconds running before trusting it.
@@ -76,7 +95,9 @@ async function readTenfore(src, date) {
 
 async function readEzlinks(src, date) {
   const tabId = await load(`${src.base}/index.html#/search`);
-  const first = await settle(tabId, (x) => /MM\/DD\/YYYY|\d{2}\/\d{2}\/\d{4}|Players?/i.test(x.text) || x.text.length > 400, 20);
+  const ready = (x) => /MM\/DD\/YYYY|\d{2}\/\d{2}\/\d{4}|Players?/i.test(x.text) || x.text.length > 400;
+  let first = await settle(tabId, ready, 20);
+  if (isChallenge(first.title, first.text) && (await askPerson(tabId))) first = await settle(tabId, ready, 20);
   if (isChallenge(first.title, first.text)) return { status: 'needs-you', detail: 'robot check', sample: `${first.title} / ${first.text}` };
   const [y, m, d] = date.split('-'); const want = `${m}/${d}/${y}`;
   // Set the date the way a visitor would: type it into the date box.
@@ -90,7 +111,9 @@ async function readEzlinks(src, date) {
     for (const ev of ['keydown', 'keypress', 'keyup']) box.dispatchEvent(new KeyboardEvent(ev, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
     box.blur();
   }, [want]).catch(() => {});
-  const p = await settle(tabId, (x) => !/Please Wait/i.test(x.text) && parseEzlinks(x.text, date).known, 18);
+  const sheet = (x) => !/Please Wait/i.test(x.text) && parseEzlinks(x.text, date).known;
+  let p = await settle(tabId, sheet, 18);
+  if (isChallenge(p.title, p.text) && (await askPerson(tabId))) p = await settle(tabId, sheet, 18);
   if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check', sample: `${p.title} / ${p.text}` };
   const r = parseEzlinks(p.text, date);
   if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
@@ -110,6 +133,7 @@ async function send(c, results) {
 async function round(c, jobs, { manual = false, why = '' } = {}) {
   await setStatus({ state: 'working', note: `Reading ${jobs.length} tee sheet${jobs.length > 1 ? 's' : ''}${why}…`, rows: (await chrome.storage.local.get('status')).status?.rows || [] });
   const results = []; const rows = []; const stopped = new Set();
+  showLeft = SHOW_MS; // the helper window may sit on screen for a robot check for at most this long in one round
   for (const { course, date } of jobs) {
     const src = course.sources[0]; let r;
     if (stopped.has(course.id)) r = { status: 'needs-you', detail: 'robot check' }; // one check per site per round is enough
@@ -131,7 +155,7 @@ async function round(c, jobs, { manual = false, why = '' } = {}) {
   const { lastAsk = 0 } = await chrome.storage.local.get('lastAsk');
   if (need && (manual || Date.now() - lastAsk > 2 * 3600e3)) {
     await chrome.storage.local.set({ lastAsk: Date.now(), needUrl: need.url });
-    chrome.notifications.create('needs-you', { type: 'basic', iconUrl: 'icon-128.png', title: `TigerBot: ${need.name} needs you`, message: 'The site wants to check you are a person. Click here, pass the check, and TigerBot will carry on.', priority: 2, requireInteraction: true });
+    chrome.notifications.create('needs-you', { type: 'basic', iconUrl: 'icon-128.png', title: `TigerBot: ${need.name} needs you`, message: 'The site wants to check you are a person. A small TigerBot window comes up for 2 minutes each round: pass the check there and TigerBot reads the times. (Clicking here just opens the site.)', priority: 2, requireInteraction: true });
   }
 }
 

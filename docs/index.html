@@ -388,7 +388,7 @@ async function spot(inputs, askNames = []) {
   const start = Date.now();
   while (true) {
     const secs = Math.round((Date.now() - start) / 1000);
-    say(askNames.length ? `Checking tee sheets, and asking the home PC for ${esc(askNames.join(', '))}… ${secs}s <span class="mut">(up to 5 min; keep this screen open)</span>` : `Checking tee sheets… ${secs}s <span class="mut">(usually 1–3 min; keep this screen open)</span>`);
+    say(askNames.length ? `Checking tee sheets, and asking the home PC for ${esc(askNames.join(', '))}… ${secs}s <span class="mut">(1–2 min, up to 6 if a site asks for a robot check at the PC; keep this screen open)</span>` : `Checking tee sheets… ${secs}s <span class="mut">(usually 1–3 min; keep this screen open)</span>`);
     await sleep(6000);
     run = await gh(`/actions/runs/${run.id}`);
     if (run.status === 'completed') break;
