@@ -2,16 +2,17 @@
   "_readme": "Watches. Added and stopped by the Start/Stop workflows (the app runs those for you). 'until' is Central time.",
   "watches": [
     {
-      "id": "w1202012508sel",
-      "label": "Helper self-test (Claude)",
-      "active": false,
-      "owner": "selftest01",
-      "courses": "memorial-park,sharpstown,highland-pines",
-      "dates": "2026-12-03..2026-12-04",
+      "id": "w1202120932j6i",
+      "label": "Highland Pines · Sun 12/6 · 7:00 AM–10:00 AM · 2p",
+      "active": true,
+      "owner": "j6ide7xi3t",
+      "courses": "highland-pines",
+      "dates": "2026-12-06",
       "start": "07:00",
-      "end": "17:00",
+      "end": "10:00",
       "players": 2,
-      "until": "2026-12-01 22:30"
+      "until": "2026-12-06 10:00",
+      "to": "v1.BH0Yckn-a2oWrgvwBnSLbSqMtPMxeKbfp91NWPMlJJtZE93k8IlpkRW9mK1EGeETqB4CwzkdiWUL_yccr29R44Q1bX0LxL7vf5SEt8K_wt5ocYoGv1lMB9dEYAaouvy3DDQjEYLLcMTm68Qu_g4GLehc8o5-p7z_c0OQhvfa"
     }
   ]
 }
