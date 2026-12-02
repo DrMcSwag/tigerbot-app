@@ -2,16 +2,16 @@
   "_readme": "Watches. Added and stopped by the Start/Stop workflows (the app runs those for you). 'until' is Central time.",
   "watches": [
     {
-      "id": "w1202011353sel",
+      "id": "w1202012508sel",
       "label": "Helper self-test (Claude)",
-      "active": false,
+      "active": true,
       "owner": "selftest01",
       "courses": "memorial-park,sharpstown,highland-pines",
       "dates": "2026-12-03..2026-12-04",
       "start": "07:00",
       "end": "17:00",
       "players": 2,
-      "until": "2026-12-01 20:28"
+      "until": "2026-12-01 22:30"
     }
   ]
 }
