@@ -1,7 +1,7 @@
 {
- "checkedAt": "2026-12-01 20:34",
- "checkedAtMs": 1796178885635,
- "runId": "46796027222",
+ "checkedAt": "2026-12-02 05:36",
+ "checkedAtMs": 1796211410809,
+ "runId": "46872470574",
  "query": {
   "dates": [
    "2026-12-06"
@@ -20,7 +20,7 @@
    "phone": "(346) 471-2900",
    "date": "2026-12-06",
    "status": "nudge",
-   "detail": "robot check — needs a person at the home PC",
+   "detail": "home PC could not read it (page showed 2026-12-02)",
    "bookUrl": "https://highlandpines.ezlinksgolf.com/",
    "total": 0,
    "hits": [],
