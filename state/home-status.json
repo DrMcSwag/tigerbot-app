@@ -1,41 +1,6 @@
 {
- "at": "2026-12-01 20:34",
- "atMs": 1796178881121,
+ "at": "2026-12-01 21:30",
+ "atMs": 1796182248141,
  "helper": "1.1.1",
- "courses": {
-  "highland-pines": {
-   "status": "needs-you",
-   "detail": "robot check (page said: Just a moment... / highlandpines.ezlinksgolf.com Performing security verification This web)",
-   "at": "2026-12-01 20:34",
-   "atMs": 1796178881121,
-   "dates": [
-    "2026-12-03",
-    "2026-12-04",
-    "2026-12-05",
-    "2026-12-06"
-   ]
-  },
-  "memorial-park": {
-   "status": "ok",
-   "detail": "",
-   "at": "2026-12-01 20:03",
-   "atMs": 1796177006325,
-   "dates": [
-    "2026-12-03",
-    "2026-12-04",
-    "2026-12-05"
-   ]
-  },
-  "sharpstown": {
-   "status": "ok",
-   "detail": "",
-   "at": "2026-12-01 20:03",
-   "atMs": 1796177006325,
-   "dates": [
-    "2026-12-03",
-    "2026-12-04",
-    "2026-12-05"
-   ]
-  }
- }
+ "courses": {}
 }
