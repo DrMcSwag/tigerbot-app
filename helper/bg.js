@@ -94,8 +94,14 @@ async function readTenfore(src, date) {
 }
 
 async function readEzlinks(src, date) {
+  let r = await readEzlinksOnce(src, date);
+  if (r.status === 'error') { await sleep(2000); r = await readEzlinksOnce(src, date); } // a slow page gets one more try
+  return r;
+}
+async function readEzlinksOnce(src, date) {
   const tabId = await load(`${src.base}/index.html#/search`);
-  const ready = (x) => /MM\/DD\/YYYY|\d{2}\/\d{2}\/\d{4}|Players?/i.test(x.text) || x.text.length > 400;
+  // Ready = the search has finished its first load: the date line is up and the count or the rows are in (not just the page frame).
+  const ready = (x) => { const q = parseEzlinks(x.text, date); return !!q.shownDate && (q.listed != null || q.slots.length > 0); };
   let first = await settle(tabId, ready, 20);
   if (isChallenge(first.title, first.text) && (await askPerson(tabId))) first = await settle(tabId, ready, 20);
   if (isChallenge(first.title, first.text)) return { status: 'needs-you', detail: 'robot check', sample: `${first.title} / ${first.text}` };
@@ -104,14 +110,22 @@ async function readEzlinks(src, date) {
   let picked = 'same';
   if (parseEzlinks(first.text, date).shownDate !== date) picked = await run(tabId, async (y, m, d) => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    const ins = ['mobilePickerDate', 'pickerDate'].map((i) => document.getElementById(i)).filter(Boolean);
-    const box = ins.find((e) => e.offsetParent !== null) || ins[0] || document.querySelector('input.hasDatepicker');
-    if (!box) return 'no-picker';
+    // The page builds its calendar a moment after the date box appears: wait for the box and its calendar button.
+    let box = null, trig = null;
+    for (let i = 0; i < 40 && !trig; i++) {
+      const ins = ['mobilePickerDate', 'pickerDate'].map((id) => document.getElementById(id)).filter(Boolean);
+      box = ins.find((e) => e.offsetParent !== null) || ins[0] || document.querySelector('input.hasDatepicker');
+      trig = box && box.parentElement && box.parentElement.querySelector('.ui-datepicker-trigger');
+      if (!trig) await wait(300);
+    }
+    if (!box) return 'no-box';
     const cal = () => document.getElementById('ui-datepicker-div');
-    const open = () => !!cal() && cal().offsetParent !== null && !!cal().querySelector('td');
-    const trig = box.parentElement && box.parentElement.querySelector('.ui-datepicker-trigger');
-    for (let i = 0; i < 2 && !open(); i++) { (trig || box).click(); await wait(500); }
-    if (!cal() || !cal().querySelector('td')) return 'no-picker';
+    const drawn = () => !!cal() && !!cal().querySelector('td');
+    const waitDrawn = async () => { for (let i = 0; i < 8 && !drawn(); i++) await wait(250); return drawn(); };
+    // One click on the calendar button opens it (a second click would close it again). If that does nothing, try the box itself.
+    if (!drawn()) { if (trig) trig.click(); else box.click(); await waitDrawn(); }
+    if (!drawn()) { box.focus(); box.dispatchEvent(new Event('focus')); box.click(); await waitDrawn(); }
+    if (!drawn()) return trig ? 'no-calendar' : 'no-button';
     const monthOf = (el) => (el.tagName === 'SELECT' ? +el.value : new Date(`${el.textContent.trim()} 1, 2000`).getMonth());
     for (let i = 0; i < 3; i++) {
       const ms = cal().querySelector('.ui-datepicker-month'), ys = cal().querySelector('.ui-datepicker-year');
