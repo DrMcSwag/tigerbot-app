@@ -1,6 +1,16 @@
 {
- "at": "2026-12-02 03:30",
- "atMs": 1796203849088,
+ "at": "2026-12-02 04:11",
+ "atMs": 1796206272976,
  "helper": "1.1.1",
- "courses": {}
+ "courses": {
+  "highland-pines": {
+   "status": "needs-you",
+   "detail": "robot check (page said: Just a moment... / highlandpines.ezlinksgolf.com Performing security verification This web)",
+   "at": "2026-12-02 04:11",
+   "atMs": 1796206272976,
+   "dates": [
+    "2026-12-04"
+   ]
+  }
+ }
 }
