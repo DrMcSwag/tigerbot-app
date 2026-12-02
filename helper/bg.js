@@ -116,15 +116,26 @@ async function readEzlinks(src, date) {
   if (isChallenge(p.title, p.text) && (await askPerson(tabId))) p = await settle(tabId, sheet, 18);
   if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check', sample: `${p.title} / ${p.text}` };
   const r = parseEzlinks(p.text, date);
-  if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
+  if (r.wrongDate || !r.known) {
+    // Could not get the page onto the asked date: note how its date controls are built (names of boxes and buttons, no personal data) for troubleshooting.
+    const dbg = await run(tabId, () => {
+      const d = (e) => ({ t: e.tagName, id: e.id, n: e.name, c: String(e.className).slice(0, 70), ph: e.placeholder, ty: e.type, v: String(e.value ?? '').slice(0, 20), ng: e.getAttribute('ng-model') || e.getAttribute('data-ng-model') || '', ro: e.readOnly, vis: e.offsetParent !== null });
+      const x = (e) => ({ t: e.tagName, id: e.id, c: String(e.className).slice(0, 80), a: [...e.attributes].map((q) => q.name).filter((q) => /ng-|date|picker/i.test(q)).join(' ').slice(0, 80), x: (e.innerText || '').replace(/\s+/g, ' ').slice(0, 40) });
+      return JSON.stringify({ url: location.href, inputs: [...document.querySelectorAll('input,select')].slice(0, 40).map(d),
+        dateish: [...document.querySelectorAll('[class*=date i],[id*=date i],[class*=calendar i],[class*=picker i],[ng-click*=date i],[ng-click*=day i]')].slice(0, 30).map(x),
+        head: document.body.innerText.replace(/\s+/g, ' ').slice(0, 700) }).slice(0, 9000);
+    }).catch(() => '');
+    if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text, dbg };
+    return { status: 'error', detail: 'tee sheet did not load', sample: p.text, dbg };
+  }
   if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
   return r.known ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
 }
 
 const ghHeaders = (c) => ({ Authorization: `Bearer ${c.tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
-async function send(c, results) {
+async function send(c, results, dbg = '') {
   const res = await fetch(`${c.api}/repos/${c.repo}/actions/workflows/home-report.yml/dispatches`, { method: 'POST', headers: ghHeaders(c),
-    body: JSON.stringify({ ref: 'main', inputs: { report: JSON.stringify({ v: 1, hv: RUNNING, results }) } }) });
+    body: JSON.stringify({ ref: 'main', inputs: { report: JSON.stringify({ v: 1, hv: RUNNING, results, ...(dbg ? { dbg } : {}) }) } }) });
   if (res.status === 204) await chrome.storage.local.set({ lastSent: Date.now() });
   return res;
 }
@@ -132,13 +143,14 @@ async function send(c, results) {
 // Read a list of tee sheets, one after another, and send the readings to TigerBot.
 async function round(c, jobs, { manual = false, why = '' } = {}) {
   await setStatus({ state: 'working', note: `Reading ${jobs.length} tee sheet${jobs.length > 1 ? 's' : ''}${why}…`, rows: (await chrome.storage.local.get('status')).status?.rows || [] });
-  const results = []; const rows = []; const stopped = new Set();
+  const results = []; const rows = []; const stopped = new Set(); let dbgNote = '';
   showLeft = SHOW_MS; // the helper window may sit on screen for a robot check for at most this long in one round
   for (const { course, date } of jobs) {
     const src = course.sources[0]; let r;
     if (stopped.has(course.id)) r = { status: 'needs-you', detail: 'robot check' }; // one check per site per round is enough
     else try { r = src.platform === 'tenfore' ? await readTenfore(src, date) : await readEzlinks(src, date); } catch (e) { r = { status: 'error', detail: String(e.message || e).slice(0, 80) }; }
     if (r.status === 'needs-you') stopped.add(course.id);
+    if (r.dbg && !dbgNote) dbgNote = `${course.id} ${date}: ${r.dbg}`;
     // For a robot check, add a few words of what the page said (letters only: no ids or addresses) so the stop can be understood from afar.
     const said = r.status === 'needs-you' && r.sample ? ` (page said: ${String(r.sample).replace(/[^A-Za-z .,/'-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)})` : '';
     results.push({ id: course.id, date, status: r.status, detail: (r.detail || '') + said, slots: r.slots || [] });
@@ -147,7 +159,7 @@ async function round(c, jobs, { manual = false, why = '' } = {}) {
     await sleep(manual || why ? 1500 : 4000); // unhurried, like a person paging through dates
   }
   if (win) { await chrome.windows.remove(win.id).catch(() => {}); win = null; }
-  const res = await send(c, results);
+  const res = await send(c, results, dbgNote);
   const sent = res.status === 204;
   await setStatus({ state: sent ? 'ok' : 'send-failed', note: sent ? `Sent ${results.filter((r) => r.status === 'ok').length} of ${results.length} readings to TigerBot${why}.` : `TigerBot did not accept the report (${res.status}). Check the key.`, rows });
   // Robot check: ask the person, at most once every 2 hours.

@@ -64,4 +64,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   console.log(`Home PC report: ${results.length} readings (${results.filter((r) => r.status === 'ok').length} ok, ${results.filter((r) => r.status === 'needs-you').length} need a person)`);
   let hv = ''; try { hv = String(JSON.parse(process.env.REPORT || '{}').hv || '').replace(/[^\d.]/g, '').slice(0, 12); } catch {}
   await handle(results, hv);
+  // Troubleshooting note from the helper (how a page's date controls are built): keep the latest one, plain characters only.
+  try { const dbg = String(JSON.parse(process.env.REPORT || '{}').dbg || '').replace(/[^\x20-\x7E]/g, ' ').slice(0, 9500); if (dbg) fs.writeFileSync(path.join(ROOT, 'state', 'home-debug.json'), JSON.stringify({ at: nowCT(), helper: hv, note: dbg }, null, 1) + '\n'); } catch {}
 }
