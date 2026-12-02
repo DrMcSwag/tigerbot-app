@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const md = (d) => { const [, m, day] = d.split('-').map(Number); return `${m}/${day}`; };
 async function draw() {
+  $('#ver').textContent = 'v' + chrome.runtime.getManifest().version;
   const { tok, status } = await chrome.storage.local.get(['tok', 'status']);
   if (tok && !$('#tok').value) $('#tok').placeholder = 'Key saved ✓ (paste a new one to replace it)';
   const s = status || { state: 'starting', note: 'First check runs within a minute of saving your key.' };

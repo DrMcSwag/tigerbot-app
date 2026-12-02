@@ -8,6 +8,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cfg = async () => ({ ...DEF, ...(await chrome.storage.local.get(['tok', 'repo', 'raw', 'api', 'every'])) });
 const setStatus = (s) => chrome.storage.local.set({ status: { ...s, at: nowCT() } });
 
+// When Claude updates the files in this folder, pick them up without anyone clicking Reload.
+const RUNNING = chrome.runtime.getManifest().version;
+async function selfUpdate() {
+  try { const m = await (await fetch(chrome.runtime.getURL('manifest.json') + '?t=' + Date.now(), { cache: 'no-store' })).json(); if (m.version && m.version !== RUNNING) { await setStatus({ state: 'working', note: `Updating helper ${RUNNING} → ${m.version}…` }); chrome.runtime.reload(); return true; } } catch {}
+  return false;
+}
+chrome.alarms.get('tick', async (a) => { if (!a) arm((await cfg()).every); });
+
 function arm(every) { chrome.alarms.create('tick', { periodInMinutes: Math.max(5, +every || 15), delayInMinutes: 0.5 }); }
 chrome.runtime.onInstalled.addListener(async (d) => { arm((await cfg()).every); if (d.reason === 'install') chrome.runtime.openOptionsPage(); });
 chrome.runtime.onStartup.addListener(async () => arm((await cfg()).every));
@@ -46,10 +54,20 @@ async function settle(tabId, done, tries = 24) {
 
 async function readTenfore(src, date) {
   const tabId = await load(`${src.url}?date=${date}&players=1`);
-  const p = await settle(tabId, (x) => parseTenfore(x.text).known);
+  // The page shows a "call for availability" placeholder while it loads. Wait for the same reading several seconds running before trusting it.
+  let p = { title: '', text: '' }, r = parseTenfore('', date), last = '', steady = 0;
+  for (let i = 0; i < 35; i++) {
+    await sleep(1000);
+    p = (await peek(tabId).catch(() => null)) || p;
+    if (isChallenge(p.title, p.text)) { if (i >= 20) break; steady = 0; continue; }
+    r = parseTenfore(p.text, date);
+    const sig = `${r.slots.length}|${r.none}|${r.shownDate}`;
+    steady = r.known && !r.loading && sig === last ? steady + 1 : 0; last = sig;
+    if (r.slots.length ? steady >= 2 : (steady >= 4 && i >= 12)) break; // times: 2 matching reads; "no times": 4 matching reads and 12+ seconds
+  }
   if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check' };
-  const r = parseTenfore(p.text);
-  return r.known ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
+  if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
+  return r.known && !r.loading ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
 }
 
 async function readEzlinks(src, date) {
@@ -78,6 +96,7 @@ async function readEzlinks(src, date) {
 let busy = false;
 async function tick(manual = false) {
   if (busy) return; busy = true;
+  if (await selfUpdate()) return;
   const c = await cfg();
   try {
     if (!c.tok) { await setStatus({ state: 'needs-key', note: 'Paste your TigerBot key to start.' }); return; }

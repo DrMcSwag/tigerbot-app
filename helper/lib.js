@@ -52,12 +52,17 @@ export function jobsFor(watchDoc, courses, now = nowCT(), cap = 10) {
 export const isChallenge = (title, text) => /just a moment|attention required/i.test(title || '') || /performing security verification|verify you are human|verifying you are human|are you a robot|i'm not a robot|complete the captcha/i.test(text || '');
 
 const clock = (h, m, ap) => ((+h % 12) + (/p/i.test(ap) ? 12 : 0)) * 60 + +m;
-// TenFore cards: "8:20 AM / 18 / 1-2 / $35.55 / Regular GF"
-export function parseTenfore(text) {
-  const slots = [];
-  for (const m of String(text).matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)\s*\n\s*(\d{1,2})\s*\n\s*(\d)(?:\s*-\s*(\d))?\s*\n\s*\$([\d.]+)/g)) slots.push([clock(m[1], m[2], m[3]), +(m[6] || m[5]), +m[5], +m[7], +m[4]]);
-  const none = /No tee times match|Call For Tee Time Availability|No online bookings|Course (and putting greens? )?closed|closed for overseeding/i.test(text);
-  return { slots, known: slots.length > 0 || none };
+// TenFore cards: "8:20 AM / 18 / 1-2 / $35.55 / Regular GF". The page prints the date it is showing under "DATE" ("Dec 3, 2026").
+// While it loads, the page briefly shows "Call For Tee Time Availability" before the real times arrive, so callers must wait for a steady reading.
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export function parseTenfore(text, date) {
+  const t = String(text); const slots = [];
+  for (const m of t.matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)\s*\n\s*(\d{1,2})\s*\n\s*(\d)(?:\s*-\s*(\d))?\s*\n\s*\$([\d.]+)/g)) slots.push([clock(m[1], m[2], m[3]), +(m[6] || m[5]), +m[5], +m[7], +m[4]]);
+  const none = /No tee times match|Call For Tee Time Availability|No online bookings|Course (and putting greens? )?closed|closed for overseeding/i.test(t);
+  const d = t.match(/DATE\s*\n\s*([A-Za-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})/);
+  const shownDate = d && MON.includes(d[1].toLowerCase()) ? `${d[3]}-${String(MON.indexOf(d[1].toLowerCase()) + 1).padStart(2, '0')}-${String(d[2]).padStart(2, '0')}` : null;
+  const wrongDate = !!(date && shownDate && shownDate !== date);
+  return { slots, none, shownDate, wrongDate, loading: /Loading\.\.\./.test(t), known: (slots.length > 0 || none) && !wrongDate };
 }
 // EZLinks rows: "8:10 AM / $95.00 / 2 – 4 Players"; the page also prints the date it is showing as "MM/DD/YYYY /".
 export function parseEzlinks(text, date) {
