@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TigerBot</title>
+<meta name="theme-color" content="#0f2a1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TigerBot">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0b1f15;--card:#12301f;--card2:#183d28;--line:#24563a;--txt:#eef5ef;--mut:#9cb8a6;--acc:#f2a33a;--acc2:#ffcf7a;--ok:#5fd38d;--bad:#ff7a6b;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+header h1{font-size:22px;margin:0;letter-spacing:.3px}
+header .tag{font-size:12px;color:var(--mut)}
+main{max-width:640px;margin:0 auto;padding:0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:0 0 10px}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+select,input[type=date],input[type=text],input[type=password],input[type=datetime-local]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 select{font-size:15px;padding:11px 26px 11px 9px;background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;color:var(--mut);font-size:15px;font-weight:600;padding:10px;border-radius:9px}
+.seg button.on{background:var(--acc);color:#1b1206}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:999px;padding:7px 11px;font-size:14px}
+.chip.on{background:var(--ok);border-color:var(--ok);color:#06210f;font-weight:600}
+.chip .b{font-size:10px;margin-left:5px;padding:1px 5px;border-radius:6px;background:#0006;color:var(--acc2);vertical-align:1px}
+.chip.on .b{background:#0002;color:#06210f}
+.chip.dim{opacity:.55}
+.quick{display:flex;gap:7px;margin-bottom:9px;flex-wrap:wrap}
+.quick button{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:8px;padding:5px 10px;font-size:13px}
+.go{width:100%;border:0;border-radius:var(--r);padding:16px;font-size:18px;font-weight:700;background:var(--acc);color:#1b1206;margin:6px 0 4px}
+.go:disabled{opacity:.5}
+.ghost{border:1px solid var(--line);background:transparent;color:var(--txt);border-radius:10px;padding:8px 12px;font-size:14px}
+.danger{color:var(--bad);border-color:#7a3a33}
+.mut{color:var(--mut);font-size:13px}
+.hint{color:var(--mut);font-size:13px;margin-top:8px}
+.status{display:flex;gap:10px;align-items:center}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;flex:none}
+@keyframes s{to{transform:rotate(360deg)}}
+.hit{border-left:4px solid var(--ok);padding:8px 10px;margin:8px 0;background:var(--card2);border-radius:0 10px 10px 0}
+.hit a.book{display:inline-block;margin-top:6px;background:var(--ok);color:#06210f;font-weight:700;padding:7px 14px;border-radius:9px;text-decoration:none}
+.miss{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.miss span:last-child{color:var(--mut);text-align:right}
+a{color:var(--acc2)}
+.w{padding:10px 0;border-top:1px solid var(--line)}
+.w:first-of-type{border-top:0}
+.w .t{font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#081710ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:transparent;color:var(--mut);padding:10px 0 12px;font-size:12px}
+nav button b{display:block;font-size:20px;margin-bottom:2px}
+nav button.on{color:var(--acc)}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#000d;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;z-index:9}
+code{background:var(--card2);padding:1px 5px;border-radius:5px;font-size:13px}
+ol{padding-left:20px;margin:6px 0}ol li{margin:5px 0}
+</style>
+</head>
+<body>
+<header>
+  <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f2a33a"/><path d="M26 14v34" stroke="#0b1f15" stroke-width="4" stroke-linecap="round"/><path d="M26 15l16 6-16 6z" fill="#0b1f15"/><ellipse cx="32" cy="49" rx="13" ry="3.5" fill="#0b1f15" opacity=".5"/></svg>
+  <div><h1>TigerBot</h1><div class="tag">Tee-time finder · never books or pays</div></div>
+</header>
+
+<main>
+<!-- FIND -->
+<section id="v-find">
+  <div class="card">
+    <div class="seg" id="mode">
+      <button data-m="spot" class="on">Check now</button>
+      <button data-m="watch">Watch &amp; alert</button>
+    </div>
+    <div class="hint" id="modeHint">Checks once and shows what's open.</div>
+  </div>
+
+  <div class="card">
+    <h2>Courses</h2>
+    <div class="quick">
+      <button data-q="all">All</button><button data-q="houston">Houston</button><button data-q="setx">SE Texas</button><button data-q="none">Clear</button>
+    </div>
+    <div class="chips" id="courses"><span class="mut">Loading courses…</span></div>
+    <div class="hint"><span class="chip" style="padding:1px 6px;font-size:11px">tap-alert</span> = hidden from cloud servers. Read by the owner's home PC when it's on (watches and Check now); otherwise you get a link and timed "check now" nudges.</div>
+  </div>
+
+  <div class="card">
+    <h2>When</h2>
+    <label class="f" for="when">Dates</label>
+    <select id="when"></select>
+    <div class="hint hide" id="repeatHint"></div>
+    <div class="row" id="customDates" style="margin-top:8px">
+      <div><label class="f" for="d1">From</label><input type="date" id="d1"></div>
+      <div><label class="f" for="d2">To</label><input type="date" id="d2"></div>
+    </div>
+    <div class="row3" style="margin-top:4px">
+      <div><label class="f" for="t1">Earliest</label><select id="t1"></select></div>
+      <div><label class="f" for="t2">Latest</label><select id="t2"></select></div>
+      <div><label class="f" for="pl">Players</label><select id="pl"></select></div>
+    </div>
+    <div id="watchOpts" class="hide">
+      <label class="f" for="stop">Stop watching</label>
+      <select id="stop"></select>
+      <input type="datetime-local" id="stopAt" class="hide" style="margin-top:8px">
+    </div>
+  </div>
+
+  <button class="go" id="go">Check now</button>
+  <div class="card hide" id="runCard"><div class="status" id="runStatus"></div><div id="results"></div></div>
+</section>
+
+<!-- WATCHES -->
+<section id="v-watch" class="hide">
+  <div class="card">
+    <h2>Active watches</h2>
+    <div id="watches"><span class="mut">Loading…</span></div>
+  </div>
+  <div class="card">
+    <h2>Home PC helper</h2>
+    <div id="home" class="mut">Loading…</div>
+  </div>
+  <div class="card">
+    <h2>Last check</h2>
+    <div id="last"><span class="mut">Loading…</span></div>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="v-set" class="hide">
+  <div class="card">
+    <h2>1 · Connect</h2>
+    <label class="f" for="tok">TigerBot key</label>
+    <input type="password" id="tok" placeholder="github_pat_…" autocomplete="off">
+    <div class="hint">Paste your key, or your whole invite link. It stays on this device.</div>
+    <button class="go" id="save" style="margin-top:14px">Save</button>
+    <div class="hint" id="setMsg"></div>
+  </div>
+  <div class="card">
+    <h2>2 · Get alerts on this phone</h2>
+    <ol class="mut">
+      <li>Install the free <b>ntfy</b> app (App Store / Google Play).</li>
+      <li>Tap <b>Copy channel</b> below.</li>
+      <li>Open the <b>ntfy app</b>, tap <b>+</b>, paste, and tap <b>Subscribe</b>.</li>
+      <li>Come back here and tap <b>Send test</b>.</li>
+    </ol>
+    <label class="f" for="topic">My alert channel</label>
+    <input type="text" id="topic" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="ghost" id="copyTopic">Copy channel</button><button class="ghost" id="testAlert">Send test</button></div>
+    <label class="f" for="email">Also email me (optional)</label>
+    <input type="text" id="email" placeholder="you@example.com" autocapitalize="off" autocorrect="off" inputmode="email">
+    <div class="hint">Channel and email are locked before they leave this device. Only TigerBot can read them.</div>
+  </div>
+  <div class="card">
+    <h2>3 · Put TigerBot on your home screen</h2>
+    <div class="mut"><b>iPhone:</b> Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome → ⋮ → <i>Add to Home screen</i>.<br><b>PC:</b> Edge or Chrome → ⋯ → Apps → <i>Install TigerBot</i>.</div>
+  </div>
+  <div class="card hide" id="inviteCard">
+    <h2>Invite a buddy</h2>
+    <div class="mut">Make them their own key on GitHub (fine-grained token, this repo only, <i>Actions: read &amp; write</i>), paste it here, and send them the link.</div>
+    <input type="password" id="invTok" placeholder="their github_pat_…" autocomplete="off" style="margin-top:8px">
+    <button class="ghost" id="invCopy" style="margin-top:8px">Copy invite link</button>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-v="find" class="on"><b>⛳</b>Find</button>
+  <button data-v="watch"><b>👀</b>Watches</button>
+  <button data-v="set"><b>⚙️</b>Setup</button>
+</nav>
+<div class="toast hide" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const store = { get(k, d = '') { try { return localStorage.getItem('tb_' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tb_' + k, v); } catch {} } };
+const REPO = 'DrMcSwag/tigerbot-app';
+const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+if (!store.get('owner')) store.set('owner', rnd(10));
+if (!store.get('topic')) store.set('topic', 'tigerbot-' + rnd(14));
+// Invite links carry a key after the # (never sent to any server). Save it, then wipe it from the address bar.
+(() => { const m = location.hash.match(/k=([A-Za-z0-9_]+)/); if (m) { store.set('tok', m[1]); history.replaceState(null, '', location.pathname); } })();
+// One identity per key: the same key on your phone and PC shows the same watches and uses the same alert channel.
+async function deriveIdentity() {
+  const tok = store.get('tok'); if (!tok || store.get('idFor') === tok.slice(-8)) return;
+  const h = async (x) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x))), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  store.set('owner', (await h('tigerbot-owner|' + tok)).slice(0, 10));
+  if (!store.get('topicCustom')) store.set('topic', 'tigerbot-' + (await h('tigerbot-topic|' + tok)).slice(0, 16));
+  store.set('idFor', tok.slice(-8));
+}
+const cfg = () => ({ tok: store.get('tok'), topic: store.get('topic'), email: store.get('email'), owner: store.get('owner'), repo: REPO });
+let MODE = 'spot', COURSES = [], PICK = new Set(JSON.parse(store.get('pick', '[]')));
+
+function toast(m, ms = 3200) { const t = $('#toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hide'), ms); }
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function gh(path, opt = {}) {
+  const { tok, repo } = cfg();
+  if (!tok && opt.method === 'POST') throw new Error('Add your TigerBot key in Setup first.');
+  const r = await fetch(`https://api.github.com/repos/${repo}${path}`, { ...opt, cache: 'no-store',
+    headers: { ...(tok ? { Authorization: `Bearer ${tok}` } : {}), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (r.status === 401) throw new Error('Key not accepted. Check it in Setup.');
+  if (r.status === 403 && opt.method === 'POST') throw new Error('This key is not allowed to run TigerBot (needs Actions: read & write).');
+  if (r.status === 404) { const e = new Error('Not found.'); e.code = 404; throw e; }
+  if (!r.ok) throw new Error(`GitHub said ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r.status === 204 ? null : r.json();
+}
+async function readFile(p) {
+  const j = await gh(`/contents/${p}?ref=main&t=${Date.now()}`);
+  const bin = atob(j.content.replace(/\n/g, ''));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+}
+const dispatch = (wf, inputs) => gh(`/actions/workflows/${wf}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main', inputs }) });
+
+/* ---------- lock alert details so only the engine can read them ---------- */
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function seal(pubKey, obj) {
+  const te = new TextEncoder();
+  const srv = await crypto.subtle.importKey('raw', unb64u(pubKey), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const ephRaw = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: srv }, eph.privateKey, 256);
+  const hk = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: ephRaw, info: te.encode('tigerbot-alert-v1') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))));
+  const out = new Uint8Array(ephRaw.length + 12 + ct.length); out.set(ephRaw); out.set(iv, ephRaw.length); out.set(ct, ephRaw.length + 12);
+  return 'v1.' + b64u(out);
+}
+let PUB = null;
+async function alertTo() {
+  if (!PUB) { try { PUB = (await readFile('pubkey.json')).key; } catch { throw new Error('Alerts are not set up on the engine yet (owner: run "One-time setup").'); } }
+  const { topic, email } = cfg();
+  return seal(PUB, { t: topic, ...(email ? { e: email } : {}) });
+}
+window.__seal = seal;
+
+/* ---------- dates & times (Central) ---------- */
+function ctToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date()); }
+function addD(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+function dowOf(ymd) { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
+const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const nice = (ymd) => { const [, m, d] = ymd.split('-').map(Number); return `${DN[dowOf(ymd)]} ${m}/${d}`; };
+function nextDow(from, dw, includeToday = true) { let x = from; for (let i = 0; i < 8; i++) { if (dowOf(x) === dw && (includeToday || i)) return x; x = addD(x, 1); } }
+function dateChoices() {
+  const t = ctToday(), sat = nextDow(t, 6), sun = addD(sat, 1), fri = addD(sat, -1);
+  const thisSun = dowOf(t) === 0 ? t : sun;
+  const c = [
+    ['wknd', `This weekend · ${nice(dowOf(t) === 0 ? t : sat)}–${nice(thisSun)}`, dowOf(t) === 0 ? t : sat, thisSun],
+    ['sat', `Saturday · ${nice(sat)}`, sat, sat],
+    ['sun', `Sunday · ${nice(thisSun)}`, thisSun, thisSun],
+    ['fss', `Fri–Sun · ${nice(dowOf(t) >= 5 || dowOf(t) === 0 ? t : fri)}–${nice(thisSun)}`, dowOf(t) >= 5 || dowOf(t) === 0 ? t : fri, thisSun],
+    ['today', `Today · ${nice(t)}`, t, t],
+    ['tom', `Tomorrow · ${nice(addD(t, 1))}`, addD(t, 1), addD(t, 1)],
+    ['next', `Next weekend · ${nice(addD(sat, 7))}–${nice(addD(sat, 8))}`, addD(sat, 7), addD(sat, 8)],
+    ['pick', 'Pick dates…', '', ''],
+  ];
+  // Repeating choices (for watches). For a one-off check they mean the next matching day or days.
+  for (const [days, name] of [['sat,sun', 'Every weekend (Sat–Sun)'], ['sat', 'Every Saturday'], ['sun', 'Every Sunday'], ['fri,sat,sun', 'Every Fri–Sun']]) {
+    const want = days.split(',').map((x) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(x));
+    let a = t; while (!want.includes(dowOf(a))) a = addD(a, 1);
+    let b = a; while (want.includes(dowOf(addD(b, 1)))) b = addD(b, 1);
+    c.push(['r:' + days, `🔁 ${name}`, a, b]);
+  }
+  return c;
+}
+const times = []; for (let m = 5 * 60; m <= 19 * 60 + 30; m += 30) times.push(m);
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const lab = (m) => { let h = Math.floor(m / 60); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m % 60).padStart(2, '0')} ${ap}`; };
+
+function fillForm() {
+  const w = $('#when'); w.innerHTML = dateChoices().map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  w.value = store.get('when', 'wknd'); if (!w.value) w.value = 'wknd';
+  for (const [id, def] of [['#t1', '07:00'], ['#t2', '10:00']]) { const s = $(id); s.innerHTML = times.map((m) => `<option value="${hm(m)}">${lab(m)}</option>`).join(''); s.value = store.get(id.slice(1), def); }
+  $('#pl').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option value="${n}">${n}${n > 4 ? ' (2 tees)' : ''}</option>`).join(''); $('#pl').value = store.get('pl', '2');
+  $('#d1').value = $('#d2').value = ctToday();
+  syncWhen();
+}
+function syncWhen() {
+  const v = $('#when').value; $('#customDates').classList.toggle('hide', v !== 'pick');
+  const s = $('#stop'), [d1, d2] = range();
+  const thu = d1 ? addD(d1, -((dowOf(d1) + 3) % 7 || 7)) : '';
+  const rpt = v.startsWith('r:');
+  const opts = rpt ? [['w8', 'After 8 weeks'], ['w4', 'After 4 weeks'], ['w12', 'After 12 weeks']]
+    : [['end', 'When the last tee window ends'], ...(thu && thu >= ctToday() ? [['thu', `Thursday before · ${nice(thu)} 6 PM`]] : []), ['custom', 'Pick a stop time…']];
+  $('#repeatHint').classList.toggle('hide', !rpt);
+  $('#repeatHint').textContent = MODE === 'watch' ? 'Watches every week until it stops. It looks 10 days ahead, so it also catches sheets that open early.' : `Check now looks at the next one: ${nice(d1)}${d2 !== d1 ? '–' + nice(d2) : ''}. Switch to Watch & alert to repeat it weekly.`;
+  const keep = s.value; s.innerHTML = opts.map(([k, l]) => `<option value="${k}">${l}</option>`).join(''); if ([...s.options].some((o) => o.value === keep)) s.value = keep;
+  s._thu = thu; $('#stopAt').classList.toggle('hide', s.value !== 'custom');
+}
+function range() { const v = $('#when').value; if (v === 'pick') { const a = $('#d1').value, b = $('#d2').value || a; return a <= b ? [a, b] : [b, a]; } const c = dateChoices().find((x) => x[0] === v); return [c[2], c[3]]; }
+
+/* ---------- courses ---------- */
+function drawCourses() {
+  const box = $('#courses');
+  if (!COURSES.length) return;
+  box.innerHTML = COURSES.map((c) => {
+    const badge = c.status === 'manual' ? 'call' : c.assist === 'nudge' ? 'tap-alert' : c.status === 'excluded' ? 'off list' : '';
+    return `<button class="chip ${PICK.has(c.id) ? 'on' : ''} ${c.status === 'excluded' || c.status === 'manual' ? 'dim' : ''}" data-id="${c.id}" title="${esc(c.city)} · ${esc(c.phone)}">${esc(c.name.replace(/ \(.*\)/, ''))}${badge ? `<span class="b">${badge}</span>` : ''}</button>`;
+  }).join('');
+}
+async function loadCourses() {
+  try { COURSES = (await readFile('courses.json')).courses; store.set('courses', JSON.stringify(COURSES)); }
+  catch (e) { COURSES = JSON.parse(store.get('courses', '[]')); if (!COURSES.length) { $('#courses').innerHTML = `<span class="mut">${esc(e.message)}</span>`; return; } }
+  if (!PICK.size) COURSES.filter((c) => c.status === 'live').forEach((c) => PICK.add(c.id));
+  drawCourses();
+}
+$('#courses').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; const id = b.dataset.id; PICK.has(id) ? PICK.delete(id) : PICK.add(id); store.set('pick', JSON.stringify([...PICK])); drawCourses(); };
+document.querySelector('.quick').onclick = (e) => {
+  const q = e.target.dataset.q; if (!q) return; PICK.clear();
+  if (q !== 'none') COURSES.filter((c) => c.status !== 'excluded' && c.status !== 'manual' && (q === 'all' || c.region?.includes(q))).forEach((c) => PICK.add(c.id));
+  store.set('pick', JSON.stringify([...PICK])); drawCourses();
+};
+
+/* ---------- mode / nav ---------- */
+$('#mode').onclick = (e) => { const m = e.target.dataset.m; if (!m) return; MODE = m;
+  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+  $('#watchOpts').classList.toggle('hide', m !== 'watch');
+  $('#go').textContent = m === 'spot' ? 'Check now' : 'Start watch'; syncWhen();
+  $('#modeHint').textContent = m === 'spot' ? 'Checks once and shows what\'s open.' : 'Rechecks every 15 min and pings your phone on each new opening.'; };
+function show(v) { for (const s of ['find', 'watch', 'set']) $('#v-' + s).classList.toggle('hide', s !== v);
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (v === 'watch') loadWatches(); }
+document.querySelector('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
+$('#when').onchange = () => { store.set('when', $('#when').value); syncWhen(); };
+$('#d1').onchange = $('#d2').onchange = syncWhen;
+$('#stop').onchange = () => $('#stopAt').classList.toggle('hide', $('#stop').value !== 'custom');
+for (const id of ['t1', 't2', 'pl']) $('#' + id).onchange = () => store.set(id, $('#' + id).value);
+
+/* ---------- go ---------- */
+$('#go').onclick = async () => {
+  const [d1, d2] = range(), t1 = $('#t1').value, t2 = $('#t2').value, pl = $('#pl').value;
+  if (!PICK.size) return toast('Pick at least one course.');
+  if (!d1) return toast('Pick a date.');
+  if (t2 <= t1) return toast('Latest tee time must be after earliest.');
+  if (d1 < ctToday()) return toast('That date has passed.');
+  const ids = COURSES.filter((c) => PICK.has(c.id)).map((c) => c.id);
+  const names = COURSES.filter((c) => PICK.has(c.id)).map((c) => c.name.replace(/ \(.*\)/, ''));
+  const base = { course: 'Custom list (more courses box)', more_courses: ids.join(','), date_from: d1, date_to: d2 === d1 ? '' : d2, earliest: t1, latest: t2, players: pl };
+  const btn = $('#go'); btn.disabled = true;
+  try {
+    await deriveIdentity();
+    if (MODE === 'watch') {
+      const s = $('#stop').value; const when = $('#when').value; const rpt = when.startsWith('r:') ? when.slice(2) : '';
+      const stop_at = rpt ? `${addD(ctToday(), 7 * +(s.slice(1) || 8))} 23:59` : s === 'thu' ? `${$('#stop')._thu} 18:00` : s === 'custom' ? ($('#stopAt').value || '').replace('T', ' ') : '';
+      const dayNames = rpt ? rpt.split(',').map((x) => x[0].toUpperCase() + x.slice(1)).join('/') : '';
+      if (rpt) { base.repeat_days = rpt; base.date_from = ctToday(); base.date_to = ''; }
+      const label = `${names.length > 3 ? names.length + ' courses' : names.join(', ')} · ${rpt ? 'Every ' + dayNames : nice(d1) + (d2 !== d1 ? '–' + nice(d2) : '')} · ${lab(+t1.slice(0, 2) * 60 + +t1.slice(3))}–${lab(+t2.slice(0, 2) * 60 + +t2.slice(3))} · ${pl}p`;
+      await dispatch('watch-start.yml', { ...base, label, stop_at, owner: cfg().owner, alert_to: await alertTo() });
+      toast('Watch started. You\'ll get a push on each new opening.', 4500);
+      setTimeout(() => show('watch'), 1200);
+    } else {
+      // Hidden courses: ask the owner's home PC to read them, when it has been heard from lately and the request is small.
+      let askNames = [];
+      try {
+        const hidden = COURSES.filter((c) => PICK.has(c.id) && c.assist === 'nudge');
+        const days = []; for (let d = d1; d <= d2 && days.length < 8; d = addD(d, 1)) days.push(d);
+        const jobs = hidden.flatMap((c) => days.filter((d) => d <= addD(ctToday(), c.windowDays ?? 14)).map(() => c));
+        if (jobs.length && jobs.length <= 6) {
+          const h = await readFile('state/home-status.json');
+          if (Date.now() - h.atMs < 80 * 60000) { const ask = [...new Set(jobs)]; base.home_ask = ask.map((c) => c.id).join(','); askNames = ask.map((c) => c.name.replace(/ \(.*\)/, '')); }
+        }
+      } catch {}
+      await spot(base, askNames);
+    }
+  } catch (e) { toast(e.message, 6000); }
+  finally { btn.disabled = false; }
+};
+
+async function spot(inputs, askNames = []) {
+  const card = $('#runCard'), st = $('#runStatus'), out = $('#results');
+  card.classList.remove('hide'); out.innerHTML = ''; card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const say = (m, spin = true) => st.innerHTML = `${spin ? '<div class="spin"></div>' : ''}<div>${m}</div>`;
+  say('Sending to TigerBot…');
+  const rid = rnd(10);
+  await dispatch('spot.yml', { ...inputs, push_alert: 'false', rid });
+  let run;
+  for (let i = 0; i < 30 && !run; i++) { await sleep(3000); const j = await gh('/actions/workflows/spot.yml/runs?per_page=10&event=workflow_dispatch'); run = j.workflow_runs.find((r) => (r.display_title || r.name || '').includes(rid)); }
+  if (!run) return say('TigerBot did not pick that up. Try again in a minute.', false);
+  const start = Date.now();
+  while (true) {
+    const secs = Math.round((Date.now() - start) / 1000);
+    say(askNames.length ? `Checking tee sheets, and asking the home PC for ${esc(askNames.join(', '))}… ${secs}s <span class="mut">(1–2 min, up to 6 if a site asks for a robot check at the PC; keep this screen open)</span>` : `Checking tee sheets… ${secs}s <span class="mut">(usually 1–3 min; keep this screen open)</span>`);
+    await sleep(6000);
+    run = await gh(`/actions/runs/${run.id}`);
+    if (run.status === 'completed') break;
+    if (Date.now() - start > 20 * 60000) return say('Taking unusually long. Try again later.', false);
+  }
+  let last; for (let i = 0; i < 8 && !last; i++) { try { last = await readFile(`state/spot/${rid}.json`); } catch { await sleep(3000); } }
+  if (!last) return say(`The check ${run.conclusion === 'success' ? 'finished but results did not arrive' : 'failed'}. Try again.`, false);
+  store.set('last', JSON.stringify(last));
+  const n = last.results.reduce((k, r) => k + r.hits.length, 0);
+  // "No openings" is only true for courses that were actually read.
+  const unread = [...new Set(last.results.filter((r) => ['nudge', 'blocked', 'error', 'inconclusive'].includes(r.status)).map((r) => r.course))];
+  const readAny = last.results.some((r) => r.status === 'ok');
+  say(n ? `<b>${n} opening${n > 1 ? 's' : ''} found</b>${unread.length ? ` <span class="mut">· could not read ${esc(unread.join(', '))}</span>` : ''}`
+    : unread.length ? (readAny ? `No openings at the courses TigerBot could read. <b>Could not read ${esc(unread.join(', '))}</b> — see below.` : `<b>Could not read ${esc(unread.join(', '))}</b> — see below.`)
+    : 'No openings in that window right now.', false);
+  out.innerHTML = renderResults(last);
+}
+
+function renderResults(last) {
+  const hits = last.results.filter((r) => r.hits.length), rest = last.results.filter((r) => !r.hits.length);
+  const why = (r) => r.status === 'ok' ? (r.total ? 'none in window' : /not open yet/.test(r.detail || '') ? esc(r.detail) : 'no times posted') : r.status === 'nudge' ? `<a href="${esc(r.bookUrl)}" target="_blank" rel="noopener">${/robot check/.test(r.detail || '') ? 'robot check stopped the home PC · open it yourself ↗' : /did not answer/.test(r.detail || '') ? 'home PC did not answer · check it yourself ↗' : /could not read/.test(r.detail || '') ? 'home PC could not read it · check it yourself ↗' : 'hidden from cloud · check it yourself ↗'}</a>` : r.status === 'manual' ? `call ${esc(r.phone)}` : r.status === 'call' ? `${esc(r.detail)} · ${esc(r.phone)}` : r.status === 'blocked' ? `blocked · call ${esc(r.phone)}` : `couldn't check · ${esc(r.phone)}`;
+  const seen = new Set();
+  return `<div class="mut" style="margin:8px 0">Checked ${esc(last.checkedAt)} CT</div>` +
+    hits.map((r) => `<div class="hit"><b>${esc(r.course)}</b> · ${nice(r.date)}<br>${r.hits.slice(0, 10).map((h) => `${esc(h.label)}${h.sub ? ' (' + esc(h.sub) + ')' : ''}${h.spots != null ? ` · ${esc(h.spots)} open` : ''}${h.price ? ` · $${Math.round(h.price)}` : ''}${h.rate ? ` · <span class="mut">${esc(h.rate)}</span>` : ''}`).join('<br>')}${r.hits.length > 10 ? `<br><span class="mut">+${r.hits.length - 10} more</span>` : ''}${r.note ? `<div class="mut">⚠️ ${esc(r.note)}</div>` : ''}<br><a class="book" href="${esc(r.bookUrl)}" target="_blank" rel="noopener">Book ↗</a> <span class="mut">${esc(r.phone)}</span></div>`).join('') +
+    rest.filter((r) => { const k = r.course + why(r); if (seen.has(k)) return false; seen.add(k); return true; }).map((r) => `<div class="miss"><span>${esc(r.course)}</span><span>${why(r)}</span></div>`).join('');
+}
+
+/* ---------- watches ---------- */
+async function loadWatches() {
+  const box = $('#watches');
+  try {
+    const doc = await readFile('watches.json'); const me = cfg().owner;
+    let st = {}; try { st = await readFile('state/watch-status.json'); } catch {}
+    const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+    const act = doc.watches.filter((w) => w.active && (w.owner || '') === me && !(w.until && now >= w.until));
+    box.innerHTML = act.length ? act.map((w) => `<div class="w"><div class="t">${esc(w.label || w.id)}</div>
+      <div class="mut">Until ${esc(w.until)} CT · ${st[w.id]?.lastRun ? `last check ${esc(st[w.id].lastRun.slice(5))}, ${st[w.id].open ?? 0} open` : 'first check in a few minutes'}${st[w.id]?.trouble?.length ? `<br>⚠️ couldn't read: ${esc(st[w.id].trouble.join(', '))}` : ''}</div>
+      <button class="ghost danger" style="margin-top:6px" data-stop="${esc(w.id)}">Stop</button></div>`).join('') : '<span class="mut">No active watches. Start one from Find → Watch &amp; alert.</span>';
+  } catch (e) { box.innerHTML = `<span class="mut">${esc(e.message)}</span>`; }
+  try {
+    const h = await readFile('state/home-status.json'); const mins = Math.round((Date.now() - h.atMs) / 60000);
+    const names = (id) => (COURSES.find((c) => c.id === id)?.name || id).replace(/ \(.*\)/, '');
+    const list = Object.entries(h.courses || {}).map(([id, c]) => `${esc(names(id))} ${c.status === 'ok' ? '✓' : c.status === 'needs-you' ? '— <b>needs a person at the PC (robot check)</b>' : '— could not read'}`).join('<br>');
+    $('#home').innerHTML = mins <= 80 ? `<span style="color:var(--ok)">On</span> · last heard from ${mins} min ago${h.helper ? ` · v${esc(h.helper)}` : ''}<br>${list || 'Ready for Check now. No watch is using it right now.'}` : `<span style="color:var(--acc2)">Off</span> · last seen ${esc(h.at.slice(5))} CT. Memorial Park, Sharpstown and Highland Pines fall back to nudges.`;
+  } catch { $('#home').innerHTML = 'Not set up yet. Memorial Park, Sharpstown and Highland Pines use tap-to-check nudges.'; }
+  try { $('#last').innerHTML = renderResults(JSON.parse(store.get('last'))); } catch { $('#last').innerHTML = '<span class="mut">No checks yet on this device.</span>'; }
+}
+$('#watches').onclick = async (e) => { const id = e.target.dataset.stop; if (!id) return; e.target.disabled = true; e.target.textContent = 'Stopping…';
+  try { await dispatch('watch-stop.yml', { which: 'One watch (id below)', id, owner: cfg().owner }); toast('Stopped. It may take a minute to disappear.'); setTimeout(loadWatches, 25000); } catch (x) { toast(x.message, 6000); e.target.disabled = false; e.target.textContent = 'Stop'; } };
+
+/* ---------- setup ---------- */
+function syncSetup() {
+  $('#tok').value = cfg().tok; $('#topic').value = cfg().topic; $('#email').value = cfg().email;
+}
+syncSetup();
+$('#topic').onchange = () => { const v = $('#topic').value.trim().replace(/[^A-Za-z0-9_-]/g, ''); if (v.length >= 8) { store.set('topic', v); store.set('topicCustom', '1'); } else toast('Channel needs 8+ letters or numbers.'); syncSetup(); };
+$('#email').onchange = () => { store.set('email', $('#email').value.trim()); };
+$('#copyTopic').onclick = async () => { try { await navigator.clipboard.writeText(cfg().topic); toast('Copied. Now open the ntfy app, tap +, and paste.', 5000); } catch { toast(cfg().topic, 8000); } };
+$('#testAlert').onclick = async () => {
+  try { const r = await fetch(`https://ntfy.sh/${encodeURIComponent(cfg().topic)}`, { method: 'POST', headers: { Title: 'TigerBot test', Tags: 'golf' }, body: 'Alerts are working on this phone.' }); toast(r.ok ? 'Test sent. It should pop up in a few seconds.' : 'Could not send the test.'); }
+  catch { toast('Could not send the test.'); }
+};
+$('#save').onclick = async () => {
+  const raw = $('#tok').value.trim(); const m = raw.match(/k=([A-Za-z0-9_]+)/);
+  store.set('tok', m ? m[1] : raw);
+  $('#setMsg').textContent = 'Testing…';
+  try {
+    if (!cfg().tok) throw new Error('Paste your key first.');
+    await deriveIdentity(); syncSetup();
+    const j = await gh(''); $('#setMsg').textContent = '✅ Connected.';
+    $('#inviteCard').classList.toggle('hide', !j.permissions?.admin);
+    await loadCourses(); setTimeout(() => show('find'), 700);
+  } catch (e) { $('#setMsg').textContent = '❌ ' + (e.code === 404 ? 'That key cannot see TigerBot.' : e.message); }
+};
+$('#invCopy').onclick = async () => {
+  const t = $('#invTok').value.trim(); if (!/^github_pat_\w+$/.test(t)) return toast('Paste the buddy\'s key first.');
+  const link = `${location.origin}${location.pathname}#k=${t}`;
+  try { await navigator.clipboard.writeText(link); toast('Invite link copied. Text it to your buddy.'); } catch { toast('Could not copy.'); }
+  $('#invTok').value = '';
+};
+
+fillForm();
+loadCourses();
+deriveIdentity().then(syncSetup);
+if (!cfg().tok) show('set'); else gh('').then((j) => $('#inviteCard').classList.toggle('hide', !j.permissions?.admin)).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
