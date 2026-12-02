@@ -146,8 +146,26 @@ async function readEzlinks(src, date) {
     return { status: 'error', detail: 'tee sheet did not load', sample: p.text, dbg };
   }
   if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
+  // The page shows a first batch of rows and adds the rest as a visitor scrolls down. Scroll to the end until it stops growing.
+  let best = r;
+  for (let i = 0; i < 8 && best.listed != null && best.slots.length < best.listed; i++) {
+    await run(tabId, () => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      for (const e of document.querySelectorAll('div,section,main,ul')) if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight;
+    }).catch(() => {});
+    await sleep(1300);
+    const q = await peek(tabId).catch(() => null); if (!q) break;
+    const r2 = parseEzlinks(q.text, date);
+    if (r2.known && r2.slots.length > best.slots.length) { best = r2; p = q; }
+  }
   // If the page says it lists more times than were read, say so rather than pass a short list off as complete.
-  return { status: 'ok', slots: r.slots, sample: p.text, detail: r.listed != null && r.listed !== r.slots.length ? `read ${r.slots.length} of ${r.listed} listed` : '' };
+  let dbg = '';
+  if (best.listed != null && best.listed !== best.slots.length) dbg = await run(tabId, () => JSON.stringify({
+    buttons: [...document.querySelectorAll('button,a,[role=button]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 28)).filter((x) => x && !/^VIEW$/i.test(x)).slice(0, 50),
+    scrollers: [...document.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)).slice(0, 8).map((e) => ({ t: e.tagName, id: e.id, c: String(e.className).slice(0, 60), h: e.clientHeight, sh: e.scrollHeight })),
+    page: { h: innerHeight, sh: document.documentElement.scrollHeight, vis: document.visibilityState },
+    tail: document.body.innerText.replace(/\s+/g, ' ').slice(-500) }).slice(0, 6000)).catch(() => '');
+  return { status: 'ok', slots: best.slots, sample: p.text, dbg, detail: best.listed != null && best.listed !== best.slots.length ? `read ${best.slots.length} of ${best.listed} listed` : '' };
 }
 
 const ghHeaders = (c) => ({ Authorization: `Bearer ${c.tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
