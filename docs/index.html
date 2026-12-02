@@ -351,7 +351,7 @@ $('#go').onclick = async () => {
     if (MODE === 'watch') {
       const s = $('#stop').value; const when = $('#when').value; const rpt = when.startsWith('r:') ? when.slice(2) : '';
       const stop_at = rpt ? `${addD(ctToday(), 7 * +(s.slice(1) || 8))} 23:59` : s === 'thu' ? `${$('#stop')._thu} 18:00` : s === 'custom' ? ($('#stopAt').value || '').replace('T', ' ') : '';
-      const dayNames = rpt.split(',').map((x) => x[0].toUpperCase() + x.slice(1)).join('/');
+      const dayNames = rpt ? rpt.split(',').map((x) => x[0].toUpperCase() + x.slice(1)).join('/') : '';
       if (rpt) { base.repeat_days = rpt; base.date_from = ctToday(); base.date_to = ''; }
       const label = `${names.length > 3 ? names.length + ' courses' : names.join(', ')} · ${rpt ? 'Every ' + dayNames : nice(d1) + (d2 !== d1 ? '–' + nice(d2) : '')} · ${lab(+t1.slice(0, 2) * 60 + +t1.slice(3))}–${lab(+t2.slice(0, 2) * 60 + +t2.slice(3))} · ${pl}p`;
       await dispatch('watch-start.yml', { ...base, label, stop_at, owner: cfg().owner, alert_to: await alertTo() });
