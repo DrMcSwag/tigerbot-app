@@ -62,7 +62,8 @@ export function parseTenfore(text, date) {
   const d = t.match(/DATE\s*\n\s*([A-Za-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})/);
   const shownDate = d && MON.includes(d[1].toLowerCase()) ? `${d[3]}-${String(MON.indexOf(d[1].toLowerCase()) + 1).padStart(2, '0')}-${String(d[2]).padStart(2, '0')}` : null;
   const wrongDate = !!(date && shownDate && shownDate !== date);
-  return { slots, none, shownDate, wrongDate, loading: /Loading\.\.\./.test(t), known: (slots.length > 0 || none) && !wrongDate };
+  const failed = /Failed to load tee times/i.test(t); // the site's own error box: its "no times" text underneath is not a real answer
+  return { slots, none, shownDate, wrongDate, failed, loading: /Loading\.\.\./.test(t), known: (slots.length > 0 || (none && !failed)) && !wrongDate };
 }
 // EZLinks rows: "8:10 AM / $95.00 / 2 – 4 Players"; the page also prints the date it is showing as "MM/DD/YYYY /".
 export function parseEzlinks(text, date) {

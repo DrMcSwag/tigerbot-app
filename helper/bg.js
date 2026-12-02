@@ -63,10 +63,12 @@ async function readTenfore(src, date) {
     r = parseTenfore(p.text, date);
     const sig = `${r.slots.length}|${r.none}|${r.shownDate}`;
     steady = r.known && !r.loading && sig === last ? steady + 1 : 0; last = sig;
+    if (r.failed && !r.slots.length && i >= 12) break;
     if (r.slots.length ? steady >= 2 : (steady >= 4 && i >= 12)) break; // times: 2 matching reads; "no times": 4 matching reads and 12+ seconds
   }
   if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check' };
   if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
+  if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
   return r.known && !r.loading ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
 }
 
@@ -90,6 +92,7 @@ async function readEzlinks(src, date) {
   if (isChallenge(p.title, p.text)) return { status: 'needs-you', detail: 'robot check' };
   const r = parseEzlinks(p.text, date);
   if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text };
+  if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
   return r.known ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
 }
 
