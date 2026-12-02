@@ -99,18 +99,35 @@ async function readEzlinks(src, date) {
   let first = await settle(tabId, ready, 20);
   if (isChallenge(first.title, first.text) && (await askPerson(tabId))) first = await settle(tabId, ready, 20);
   if (isChallenge(first.title, first.text)) return { status: 'needs-you', detail: 'robot check', sample: `${first.title} / ${first.text}` };
-  const [y, m, d] = date.split('-'); const want = `${m}/${d}/${y}`;
-  // Set the date the way a visitor would: type it into the date box.
-  await run(tabId, (w) => {
-    const boxes = [...document.querySelectorAll('input[placeholder="MM/DD/YYYY"]')];
-    const box = boxes.find((e) => e.offsetParent !== null) || boxes[0];
-    if (!box || box.value === w) return;
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-    box.focus(); set.call(box, w);
-    for (const ev of ['input', 'change']) box.dispatchEvent(new Event(ev, { bubbles: true }));
-    for (const ev of ['keydown', 'keypress', 'keyup']) box.dispatchEvent(new KeyboardEvent(ev, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
-    box.blur();
-  }, [want]).catch(() => {});
+  // Pick the date the way a visitor does: open the page's calendar and click the day. (Typing into the box does not move this page.)
+  const [y, m, d] = date.split('-').map(Number);
+  let picked = 'same';
+  if (parseEzlinks(first.text, date).shownDate !== date) picked = await run(tabId, async (y, m, d) => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const ins = ['mobilePickerDate', 'pickerDate'].map((i) => document.getElementById(i)).filter(Boolean);
+    const box = ins.find((e) => e.offsetParent !== null) || ins[0] || document.querySelector('input.hasDatepicker');
+    if (!box) return 'no-picker';
+    const cal = () => document.getElementById('ui-datepicker-div');
+    const open = () => !!cal() && cal().offsetParent !== null && !!cal().querySelector('td');
+    const trig = box.parentElement && box.parentElement.querySelector('.ui-datepicker-trigger');
+    for (let i = 0; i < 2 && !open(); i++) { (trig || box).click(); await wait(500); }
+    if (!cal() || !cal().querySelector('td')) return 'no-picker';
+    const monthOf = (el) => (el.tagName === 'SELECT' ? +el.value : new Date(`${el.textContent.trim()} 1, 2000`).getMonth());
+    for (let i = 0; i < 3; i++) {
+      const ms = cal().querySelector('.ui-datepicker-month'), ys = cal().querySelector('.ui-datepicker-year');
+      if (!ms || !ys) return 'no-picker';
+      if (monthOf(ms) === m - 1 && +(ys.value || ys.textContent) === y) break;
+      const next = cal().querySelector('.ui-datepicker-next:not(.ui-state-disabled)');
+      if (!next) return 'not-open'; // the calendar will not go that far ahead
+      next.click(); await wait(400);
+    }
+    const cells = [...cal().querySelectorAll('td')].filter((td) => !/other-month/.test(td.className) && td.textContent.trim() === String(d));
+    const cell = cells.find((td) => td.getAttribute('data-handler') === 'selectDay' && !/unselectable|disabled/.test(td.className));
+    if (!cell) return cells.length ? 'not-open' : 'no-day';
+    (cell.querySelector('a') || cell).click();
+    return 'picked';
+  }, [y, m, d]).catch((e) => `failed: ${String(e && e.message || e).slice(0, 40)}`);
+  if (picked === 'not-open') return { status: 'ok', slots: [], detail: 'the course has not opened this date for booking yet' };
   const sheet = (x) => !/Please Wait/i.test(x.text) && parseEzlinks(x.text, date).known;
   let p = await settle(tabId, sheet, 18);
   if (isChallenge(p.title, p.text) && (await askPerson(tabId))) p = await settle(tabId, sheet, 18);
@@ -125,11 +142,12 @@ async function readEzlinks(src, date) {
         dateish: [...document.querySelectorAll('[class*=date i],[id*=date i],[class*=calendar i],[class*=picker i],[ng-click*=date i],[ng-click*=day i]')].slice(0, 30).map(x),
         head: document.body.innerText.replace(/\s+/g, ' ').slice(0, 700) }).slice(0, 9000);
     }).catch(() => '');
-    if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate}`, sample: p.text, dbg };
+    if (r.wrongDate) return { status: 'error', detail: `page showed ${r.shownDate} (date pick: ${picked})`, sample: p.text, dbg };
     return { status: 'error', detail: 'tee sheet did not load', sample: p.text, dbg };
   }
   if (r.failed && !r.slots.length) return { status: 'error', detail: 'the course site failed to load its tee times', sample: p.text };
-  return r.known ? { status: 'ok', slots: r.slots, sample: p.text } : { status: 'error', detail: 'tee sheet did not load', sample: p.text };
+  // If the page says it lists more times than were read, say so rather than pass a short list off as complete.
+  return { status: 'ok', slots: r.slots, sample: p.text, detail: r.listed != null && r.listed !== r.slots.length ? `read ${r.slots.length} of ${r.listed} listed` : '' };
 }
 
 const ghHeaders = (c) => ({ Authorization: `Bearer ${c.tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });

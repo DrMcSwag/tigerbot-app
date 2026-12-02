@@ -81,10 +81,13 @@ export function parseTenfore(text, date) {
 }
 // EZLinks rows: "8:10 AM / $95.00 / 2 – 4 Players"; the page also prints the date it is showing as "MM/DD/YYYY /".
 export function parseEzlinks(text, date) {
-  const shown = (String(text).match(/(\d{2})\/(\d{2})\/(\d{4})\s*\//) || []).slice(1);
+  const t = String(text);
+  const shown = (t.match(/(\d{2})\/(\d{2})\/(\d{4})\s*\//) || []).slice(1);
   const shownDate = shown.length ? `${shown[2]}-${shown[0]}-${shown[1]}` : null;
+  // Each row reads "7:51 AM  $125.00  1 – 4 Players" (or "1 Player"), on one line or several.
   const slots = [];
-  for (const m of String(text).matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)\s*\n\s*\$([\d.]+)\s*\n+\s*(\d)(?:\s*[–-]\s*(\d))?\s*Players?/g)) slots.push([clock(m[1], m[2], m[3]), +(m[6] || m[5]), +m[5], +m[4], null]);
-  const none = /no tee times|no results|no times available/i.test(text);
-  return { slots, shownDate, wrongDate: !!shownDate && shownDate !== date, known: (slots.length > 0 || none) && (!shownDate || shownDate === date) };
+  for (const m of t.matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)\s*\$([\d,]+(?:\.\d+)?)\s*(\d)(?:\s*[^\dA-Za-z$]{1,3}\s*(\d))?\s*Players?/g)) slots.push([clock(m[1], m[2], m[3]), +(m[6] || m[5]), +m[5], +m[4].replace(/,/g, ''), null]);
+  const listed = +(t.match(/(\d+)\s+tee times?\b/i) || [])[1]; // the page's own count, when it shows one
+  const none = /no tee times|no results|no times available/i.test(t) || listed === 0;
+  return { slots, shownDate, listed: Number.isFinite(listed) ? listed : null, wrongDate: !!shownDate && shownDate !== date, known: (slots.length > 0 || none) && (!shownDate || shownDate === date) };
 }
