@@ -1,0 +1,30 @@
+{
+ "checkedAt": "2026-12-02 05:39",
+ "checkedAtMs": 1796211572974,
+ "runId": "46873292209",
+ "query": {
+  "dates": [
+   "2026-12-06"
+  ],
+  "start": "06:00",
+  "end": "18:00",
+  "players": 2,
+  "courses": [
+   "Highland Pines"
+  ]
+ },
+ "results": [
+  {
+   "course": "Highland Pines",
+   "city": "Porter, TX",
+   "phone": "(346) 471-2900",
+   "date": "2026-12-06",
+   "status": "nudge",
+   "detail": "home PC could not read it (page showed 2026-12-02)",
+   "bookUrl": "https://highlandpines.ezlinksgolf.com/",
+   "total": 0,
+   "hits": [],
+   "note": null
+  }
+ ]
+}
