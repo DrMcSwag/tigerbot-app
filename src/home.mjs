@@ -24,7 +24,7 @@ export function parseReport(raw) {
   return out;
 }
 
-export async function handle(results) {
+export async function handle(results, hv = '') {
   const now = nowCT(), atMs = Date.now();
   const stateDir = path.join(ROOT, 'state'); fs.mkdirSync(stateDir, { recursive: true });
   fs.writeFileSync(path.join(stateDir, 'home-snap.json'), JSON.stringify({ at: now, atMs, results }) + '\n');
@@ -35,7 +35,7 @@ export async function handle(results) {
     c.dates.push(r.date);
     if (r.status === 'ok') { c.status = 'ok'; c.detail = ''; } else if (c.status !== 'ok' && r.status === 'needs-you') { c.status = 'needs-you'; c.detail = r.detail; }
   }
-  fs.writeFileSync(path.join(stateDir, 'home-status.json'), JSON.stringify({ at: now, atMs, courses }, null, 1) + '\n');
+  fs.writeFileSync(path.join(stateDir, 'home-status.json'), JSON.stringify({ at: now, atMs, helper: hv, courses }, null, 1) + '\n');
 
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'watches.json'), 'utf8'));
   for (const w of liveWatches(doc, now)) try {
@@ -53,5 +53,6 @@ export async function handle(results) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const results = parseReport(process.env.REPORT || '');
   console.log(`Home PC report: ${results.length} readings (${results.filter((r) => r.status === 'ok').length} ok, ${results.filter((r) => r.status === 'needs-you').length} need a person)`);
-  await handle(results);
+  let hv = ''; try { hv = String(JSON.parse(process.env.REPORT || '{}').hv || '').replace(/[^\d.]/g, '').slice(0, 12); } catch {}
+  await handle(results, hv);
 }

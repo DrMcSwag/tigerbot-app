@@ -118,7 +118,7 @@ async function tick(manual = false) {
     if (win) { await chrome.windows.remove(win.id).catch(() => {}); win = null; }
     const res = await fetch(`${c.api}/repos/${c.repo}/actions/workflows/home-report.yml/dispatches`, { method: 'POST',
       headers: { Authorization: `Bearer ${c.tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: 'main', inputs: { report: JSON.stringify({ v: 1, results }) } }) });
+      body: JSON.stringify({ ref: 'main', inputs: { report: JSON.stringify({ v: 1, hv: RUNNING, results }) } }) });
     const sent = res.status === 204;
     await setStatus({ state: sent ? 'ok' : 'send-failed', note: sent ? `Sent ${results.filter((r) => r.status === 'ok').length} of ${results.length} readings to TigerBot.` : `TigerBot did not accept the report (${res.status}). Check the key.`, rows });
     // Robot check: ask the person, at most once every 2 hours.

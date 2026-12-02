@@ -21,3 +21,9 @@ $('#save').onclick = async () => {
 };
 $('#now').onclick = () => { $('#now').disabled = true; $('#now').textContent = 'Checking…'; chrome.runtime.sendMessage('tick-now', () => { $('#now').disabled = false; $('#now').textContent = 'Check now'; draw(); }); };
 chrome.storage.onChanged.addListener(draw); draw();
+// This page is read fresh from the folder each time it opens, so it can notice a newer helper on disk and load it.
+(async () => { try {
+  const m = await (await fetch(chrome.runtime.getURL('manifest.json') + '?t=' + Date.now(), { cache: 'no-store' })).json();
+  const run = chrome.runtime.getManifest().version;
+  if (m.version && m.version !== run) { $('#note').innerHTML = `<span class="warn">Updating helper ${esc(run)} → ${esc(m.version)}… open this again in a few seconds.</span>`; setTimeout(() => chrome.runtime.reload(), 1200); }
+} catch {} })();
