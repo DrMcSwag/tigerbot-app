@@ -1,7 +1,7 @@
 {
- "at": "2026-12-01 19:23",
- "atMs": 1796174616812,
- "helper": "",
+ "at": "2026-12-01 19:31",
+ "atMs": 1796175063011,
+ "helper": "1.0.2",
  "courses": {
   "highland-pines": {
    "status": "needs-you",
