@@ -1,0 +1,443 @@
+{
+ "checkedAt": "2026-12-20 06:54",
+ "checkedAtMs": 1797771268599,
+ "runId": "50627390544",
+ "query": {
+  "dates": [
+   "2026-12-20"
+  ],
+  "start": "14:00",
+  "end": "15:00",
+  "players": 2,
+  "courses": [
+   "Highland Pines",
+   "Eagle Pointe",
+   "Gus Wortham",
+   "Sam Rayburn (Rayburn Resort)",
+   "Bayou Din",
+   "Liberty Municipal",
+   "Sharpstown Park",
+   "Wildwood",
+   "Henry Homberg",
+   "Babe Zaharias",
+   "The National GCLA",
+   "Chambers County",
+   "Wildcat (Highlands + Lakes)",
+   "Memorial Park",
+   "Idylwild",
+   "Silsbee CC (Champion Ranch)"
+  ]
+ },
+ "results": [
+  {
+   "course": "Babe Zaharias",
+   "city": "Port Arthur, TX",
+   "phone": "(409) 722-8286",
+   "date": "2026-12-20",
+   "status": "call",
+   "detail": "online booking is for 3+ players — call for 2",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/19717/2254#/teetimes",
+   "total": 37,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Bayou Din",
+   "city": "Beaumont, TX",
+   "phone": "(409) 796-1327",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://bayoudingolf.teesnap.net/?date=2026-12-20&players=2",
+   "total": 48,
+   "hits": [
+    {
+     "label": "2:04 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "2:12 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "2:20 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "2:28 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "2:36 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "2:44 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "2:52 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 45
+    },
+    {
+     "label": "3:00 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 36
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Chambers County",
+   "city": "Anahuac, TX",
+   "phone": "(409) 267-8235",
+   "date": "2026-12-20",
+   "status": "inconclusive",
+   "detail": "no tee-sheet data loaded",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/5265/search#date=Dec+20+2026&quantity=2",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Eagle Pointe",
+   "city": "Mont Belvieu, TX",
+   "phone": "(281) 385-6666",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://golfeaglepointe.com/book-a-tee-time",
+   "total": 41,
+   "hits": [
+    {
+     "label": "2:03 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    },
+    {
+     "label": "2:12 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    },
+    {
+     "label": "2:21 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    },
+    {
+     "label": "2:30 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    },
+    {
+     "label": "2:39 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    },
+    {
+     "label": "2:48 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    },
+    {
+     "label": "2:57 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 63
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Gus Wortham",
+   "city": "Houston, TX",
+   "phone": "(713) 928-4260",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/19269/1369#/teetimes",
+   "total": 16,
+   "hits": [
+    {
+     "label": "2:30 PM",
+     "sub": null,
+     "spots": 3,
+     "price": 39
+    },
+    {
+     "label": "2:40 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 39
+    },
+    {
+     "label": "2:50 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 39
+    },
+    {
+     "label": "3:00 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 39
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Henry Homberg",
+   "city": "Beaumont, TX",
+   "phone": "(409) 842-3220",
+   "date": "2026-12-20",
+   "status": "blocked",
+   "detail": "login/captcha wall",
+   "bookUrl": "https://henry-homberg-municipal-golf-course.book.teeitup.com/teetimes?date=2026-12-20",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Highland Pines",
+   "city": "Porter, TX",
+   "phone": "(346) 471-2900",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "read by the home PC at 06:53",
+   "bookUrl": "https://highlandpines.ezlinksgolf.com/",
+   "total": 20,
+   "hits": [
+    {
+     "label": "2:17 PM",
+     "spots": 2,
+     "price": 95
+    },
+    {
+     "label": "2:34 PM",
+     "spots": 4,
+     "price": 95
+    },
+    {
+     "label": "2:43 PM",
+     "spots": 4,
+     "price": 95
+    },
+    {
+     "label": "2:51 PM",
+     "spots": 4,
+     "price": 95
+    },
+    {
+     "label": "3:00 PM",
+     "spots": 2,
+     "price": 95
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Idylwild",
+   "city": "Sour Lake, TX",
+   "phone": "(409) 753-2521",
+   "date": "2026-12-20",
+   "status": "inconclusive",
+   "detail": "no tee-sheet data loaded",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/6087/search#date=Dec+20+2026&quantity=2",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Liberty Municipal",
+   "city": "Liberty, TX",
+   "phone": "(936) 336-3551",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://www.chronogolf.com/club/liberty-municipal-golf-course/teetimes?date=2026-12-20",
+   "total": 17,
+   "hits": [
+    {
+     "label": "2:40 PM",
+     "sub": null,
+     "spots": null,
+     "price": null
+    },
+    {
+     "label": "3:00 PM",
+     "sub": null,
+     "spots": null,
+     "price": null
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Memorial Park",
+   "city": "Houston, TX",
+   "phone": "1-832-968-7486",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "read by the home PC at 06:53",
+   "bookUrl": "https://fox.tenfore.golf/memorialpark",
+   "total": 4,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Sam Rayburn (Rayburn Resort)",
+   "city": "Brookeland, TX",
+   "phone": "(409) 698-1014",
+   "date": "2026-12-20",
+   "status": "inconclusive",
+   "detail": "no tee-sheet data loaded",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/17147/search#date=Dec+20+2026&quantity=2",
+   "total": 0,
+   "hits": [],
+   "note": null
+  },
+  {
+   "course": "Sharpstown Park",
+   "city": "Houston, TX",
+   "phone": "(713) 988-2099",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "read by the home PC at 06:53",
+   "bookUrl": "https://fox.tenfore.golf/sharpstownpark",
+   "total": 16,
+   "hits": [
+    {
+     "label": "2:20 PM",
+     "spots": 3,
+     "price": 37.55
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Silsbee CC (Champion Ranch)",
+   "city": "Silsbee",
+   "phone": "(409) 373-6016",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://player.eagleclubsystems.online/#/tee-slot?dbname=champion20260601",
+   "total": 12,
+   "hits": [
+    {
+     "label": "2:20 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 42.96
+    },
+    {
+     "label": "3:00 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 42.96
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "The National GCLA",
+   "city": "Westlake, LA",
+   "phone": "(337) 433-2255",
+   "date": "2026-12-20",
+   "status": "ok",
+   "detail": "",
+   "bookUrl": "https://foreupsoftware.com/index.php/booking/20857/5931#/teetimes",
+   "total": 30,
+   "hits": [
+    {
+     "label": "2:00 PM",
+     "sub": null,
+     "spots": 2,
+     "price": 49.66
+    },
+    {
+     "label": "2:10 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 49.66
+    },
+    {
+     "label": "2:20 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 49.66
+    },
+    {
+     "label": "2:30 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 49.66
+    },
+    {
+     "label": "2:40 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 49.66
+    },
+    {
+     "label": "2:50 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 49.66
+    },
+    {
+     "label": "3:00 PM",
+     "sub": null,
+     "spots": 4,
+     "price": 49.66
+    }
+   ],
+   "note": null
+  },
+  {
+   "course": "Wildcat (Highlands + Lakes)",
+   "city": "Houston, TX",
+   "phone": "(713) 413-3400",
+   "date": "2026-12-20",
+   "status": "blocked",
+   "detail": "login/captcha wall",
+   "bookUrl": "https://wildcat-golf-club-v3.book.teeitup.com/teetimes?date=2026-12-20&course=11401,632&holes=18",
+   "total": 0,
+   "hits": [],
+   "note": "Prepaid at booking, no refunds; canceling 24h+ ahead = 6-month raincheck only."
+  },
+  {
+   "course": "Wildwood",
+   "city": "Village Mills, TX",
+   "phone": "(409) 834-2940",
+   "date": "2026-12-20",
+   "status": "inconclusive",
+   "detail": "no tee-sheet data loaded",
+   "bookUrl": "https://www.golfnow.com/tee-times/facility/17957/search#date=Dec+20+2026&quantity=2",
+   "total": 0,
+   "hits": [],
+   "note": null
+  }
+ ]
+}
