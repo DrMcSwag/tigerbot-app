@@ -2,17 +2,17 @@
   "_readme": "Watches. Added and stopped by the Start/Stop workflows (the app runs those for you). 'until' is Central time.",
   "watches": [
     {
-      "id": "w1202120932j6i",
-      "label": "Highland Pines · Sun 12/6 · 7:00 AM–10:00 AM · 2p",
-      "active": false,
+      "id": "w1225173901j6i",
+      "label": "The National GCLA · Sat 12/26 · 8:00 AM–8:30 AM · 1p",
+      "active": true,
       "owner": "j6ide7xi3t",
-      "courses": "highland-pines",
-      "dates": "2026-12-06",
-      "start": "07:00",
-      "end": "10:00",
-      "players": 2,
-      "until": "2026-12-06 10:00",
-      "to": "v1.BH0Yckn-a2oWrgvwBnSLbSqMtPMxeKbfp91NWPMlJJtZE93k8IlpkRW9mK1EGeETqB4CwzkdiWUL_yccr29R44Q1bX0LxL7vf5SEt8K_wt5ocYoGv1lMB9dEYAaouvy3DDQjEYLLcMTm68Qu_g4GLehc8o5-p7z_c0OQhvfa"
+      "courses": "the-national",
+      "dates": "2026-12-26",
+      "start": "08:00",
+      "end": "08:30",
+      "players": 1,
+      "until": "2026-12-26 08:30",
+      "to": "v1.BD6_z0KxM8wpt_em2wgPVx1bp7t3FEi3ERonQaCWHtkbJpUWyD8UACRExkNFWx91GilHs1sd_sNDoW1bEbyL_MKB7I45x0Zvbely2STi-mI3qe6JtOaoa3EZvIv4K5w5EWzJ_UysXFzXKOwhfaBoWXAQh8xyiLKHv1T3VTS7"
     }
   ]
 }
